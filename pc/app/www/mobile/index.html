@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07101c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>赛洛奥号 · 电脑单机版 · 作者QQ1196350641 · 游戏免费 禁倒卖 请勿付费购买</title>
+<style>
+  :root { --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+          --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #07101c; -webkit-user-select: none; user-select: none; touch-action: none; }
+  #player { position: fixed; left: 50%; top: 50%; width: 960px; height: 560px;
+    transform: translate(-50%, -50%) scale(1); transform-origin: center center;
+    background: #000; overflow: hidden; }
+  #player ruffle-player { width: 960px !important; height: 560px !important; display: block; }
+  #player ruffle-player canvas { touch-action: none; }
+
+  #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; padding: 24px;
+    background:
+      radial-gradient(1200px 600px at 50% 0%, rgba(28,92,160,.45), transparent 65%),
+      radial-gradient(900px 500px at 50% 110%, rgba(10,42,80,.55), transparent 60%),
+      #07101c;
+    color: #e8f2ff; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    text-align: center; transition: opacity .35s ease; }
+  #boot.hide { opacity: 0; pointer-events: none; }
+  /* 原版 Client.swf 自带登录页；页面自绘账号页停用，避免重复登录。 */
+  #boot { display: none !important; }
+  #boot .logo { font-size: clamp(30px, 7vh, 58px); font-weight: 800; letter-spacing: 4px;
+    color: #fff; text-shadow: 0 3px 0 #0b4a86, 0 0 28px rgba(80,190,255,.75); }
+  #boot .sub { font-size: clamp(13px, 2.2vh, 17px); color: #9fc6ec; letter-spacing: 2px; }
+  #boot .panel { width: min(560px, 92vw); background: rgba(6,22,40,.72);
+    border: 1px solid rgba(86,166,240,.45); border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  #boot .line { font-size: clamp(12px, 1.9vh, 15px); line-height: 1.8; color: #bcd8f5; }
+  #boot .line b { color: #ffe08a; font-weight: 700; }
+  #startBtn { appearance: none; border: 0; border-radius: 999px; padding: 14px 46px;
+    font-size: clamp(17px, 2.6vh, 22px); font-weight: 800; letter-spacing: 3px; color: #062038;
+    background: linear-gradient(180deg, #b9ecff, #58b6f0 60%, #2d86c9);
+    box-shadow: 0 6px 0 #12496f, 0 12px 30px rgba(50,150,230,.45); cursor: pointer; }
+  #startBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 #12496f; }
+  .notice { font-size: 11px; color: #7f9ab5; line-height: 1.55; text-align: center; }
+  .notice b { color: #bcd8f5; font-weight: 600; }
+  #boot .notice { max-width: min(560px, 92vw); }
+  #loading .notice { max-width: min(560px, 92vw); color: #6f8dab; }
+  #statusRow { display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 13px; color: #9fc6ec; min-height: 20px; }
+  #statusDot { width: 9px; height: 9px; border-radius: 50%; background: #7b8a99; flex: none; }
+  #statusDot.ok { background: #57e389; box-shadow: 0 0 8px rgba(87,227,137,.8); }
+  #statusDot.bad { background: #ff6b6b; box-shadow: 0 0 8px rgba(255,107,107,.8); }
+  #statusDot.wait { background: #ffd35c; animation: blink 1s infinite alternate; }
+  @keyframes blink { from { opacity: .35 } to { opacity: 1 } }
+  .acctRow { display: flex; gap: 10px; margin-top: 10px; text-align: left; }
+  .acctRow label { flex: 1; display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; color: #9fc6ec; }
+  .acctRow input { width: 100%; border: 1px solid rgba(86,166,240,.55); border-radius: 8px;
+    background: rgba(4,18,34,.88); color: #eaf6ff; padding: 8px 10px;
+    font: 14px/1.2 "Microsoft YaHei", system-ui; outline: none; -webkit-user-select: text; user-select: text; }
+  .acctRow input:focus { border-color: #7fd0ff; box-shadow: 0 0 0 2px rgba(80,180,255,.2); }
+  .acctActions { display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 8px; }
+  #newAcctBtn { appearance: none; border: 1px solid rgba(140,195,245,.5); color: #cfe9ff;
+    background: rgba(10,34,58,.85); border-radius: 7px; padding: 6px 10px;
+    font: 12px/1 "Microsoft YaHei", system-ui; }
+  #newAcctBtn:active { background: rgba(40,90,140,.9); }
+  #acctHint { font-size: 11px; color: #7fa8cc; text-align: right; line-height: 1.4; }
+  @media (max-height: 430px) {
+    #boot { gap: 10px; }
+    #boot .logo { font-size: clamp(22px, 8vh, 40px); }
+    #boot .sub { display: none; }
+    #boot .panel { padding: 10px 14px; }
+    .acctRow { margin-top: 6px; }
+    #startBtn { padding: 10px 36px; }
+  }
+
+  #loading { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; background: rgba(3,10,18,.9);
+    color: #d8ecff; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #loading.show { display: flex; }
+  .spinner { width: 54px; height: 54px; border-radius: 50%;
+    border: 4px solid rgba(120,190,250,.25); border-top-color: #56b6ff; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  #loadingText { font-size: clamp(14px, 2.2vh, 18px); letter-spacing: 1px; }
+  #loadingTip { font-size: 12px; color: #7fa8cc; }
+
+  #errbar { position: fixed; left: 50%; top: calc(8px + var(--safe-t)); transform: translateX(-50%);
+    max-width: min(760px, 94vw); background: rgba(120,16,16,.96); color: #fff;
+    border: 1px solid #ff8a8a; border-radius: 10px; padding: 9px 40px 9px 14px;
+    font: 13px/1.55 "Microsoft YaHei", system-ui; z-index: 2147483600;
+    box-shadow: 0 6px 22px rgba(0,0,0,.5); white-space: pre-wrap; word-break: break-word; }
+  #errbar[hidden] { display: none; }
+  #crash { position: fixed; inset: 0; z-index: 2147483702; display: flex; align-items: center;
+    justify-content: center; padding: 10px; background: rgba(3,8,14,.94); overflow: auto;
+    font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #crash[hidden] { display: none; }
+  #crash .crash-card { width: min(920px, 96vw); max-height: 96vh; overflow: auto; display: flex;
+    flex-direction: column; gap: 8px; background: #0a1626; border: 1px solid rgba(255,120,120,.65);
+    border-radius: 12px; padding: 12px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+  #crash .crash-title { color: #ffb4b4; font-size: 15px; font-weight: 700; letter-spacing: .5px;
+    flex: 0 0 auto; }
+  #crash textarea { flex: 1 1 auto; min-height: 120px; height: 26vh; resize: vertical; background: #05101d;
+    color: #cfe8ff; border: 1px solid rgba(120,190,250,.35); border-radius: 8px; padding: 10px;
+    font: 12px/1.5 Consolas, monospace; -webkit-user-select: text; user-select: text; white-space: pre; }
+  #crash .crash-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start;
+    flex: 0 0 auto; }
+  #crash .crash-foot button { appearance: none; border: 1px solid rgba(140,210,255,.6); border-radius: 999px;
+    padding: 7px 14px; font: 13px "Microsoft YaHei", system-ui; color: #062038;
+    background: linear-gradient(180deg,#b9ecff,#58b6f0); }
+  #logbox { position: fixed; inset: 0; z-index: 2147483703; display: flex; align-items: center;
+    justify-content: center; padding: 10px; background: rgba(3,8,14,.94); overflow: auto;
+    font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #logbox[hidden] { display: none; }
+  #logbox .log-card { width: min(960px, 96vw); max-height: 96vh; overflow: auto; display: flex;
+    flex-direction: column; gap: 8px; background: #0a1626; border: 1px solid rgba(120,190,250,.6);
+    border-radius: 12px; padding: 12px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+  #logbox .log-title { color: #bfe4ff; font-size: 15px; font-weight: 700; flex: 0 0 auto; }
+  #logbox .log-foot { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+  #logbox .log-foot button { appearance: none; border: 1px solid rgba(140,210,255,.6); border-radius: 999px;
+    padding: 7px 14px; font: 13px "Microsoft YaHei", system-ui; color: #062038;
+    background: linear-gradient(180deg,#b9ecff,#58b6f0); }
+  #logbox textarea { flex: 1 1 auto; min-height: 140px; height: 34vh; resize: vertical; background: #05101d;
+    color: #cfe8ff; border: 1px solid rgba(120,190,250,.35); border-radius: 8px; padding: 10px;
+    font: 12px/1.5 Consolas, monospace; -webkit-user-select: text; user-select: text; white-space: pre; }
+  #storage { position: fixed; inset: 0; z-index: 2147483704; display: flex; align-items: center;
+    justify-content: center; padding: 10px; background: rgba(3,8,14,.96); overflow: auto;
+    font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #storage[hidden] { display: none; }
+  #storage .storage-card { width: min(760px, 96vw); max-height: 96vh; overflow: auto; display: flex;
+    flex-direction: column; gap: 12px; background: #1a0f12; border: 1px solid rgba(255,120,120,.8);
+    border-radius: 12px; padding: 16px; }
+  #storage .storage-title { color: #ffb4b4; font-size: 17px; font-weight: 700; flex: 0 0 auto; }
+  #storage .storage-body { color: #ffe6e6; font-size: 13.5px; line-height: 1.75; white-space: pre-wrap;
+    flex: 1 1 auto; }
+  #storage .storage-foot { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+  #storage .storage-foot button { appearance: none; border: 1px solid rgba(255,160,160,.7);
+    border-radius: 999px; padding: 8px 16px; font: 13px "Microsoft YaHei", system-ui; color: #2a0808;
+    background: linear-gradient(180deg,#ffd0d0,#ff9a9a); }
+  #errclose { position: absolute; right: 6px; top: 4px; background: none; border: 0;
+    color: #fff; font: 22px/1 system-ui; padding: 2px 8px; }
+
+  #hud { position: fixed; left: 8px; right: auto; top: calc(8px + var(--safe-t));
+    z-index: 30; display: flex; gap: 8px; opacity: .55; }
+  #hud button { appearance: none; border: 1px solid rgba(140,195,245,.55); color: #dff0ff;
+    background: rgba(8,26,46,.72); border-radius: 8px; padding: 7px 11px;
+    font: 12px/1 "Microsoft YaHei", system-ui; }
+  #hud button:active { background: rgba(40,90,140,.9); }
+
+  #debug { position: fixed; left: calc(8px + var(--safe-l)); bottom: calc(8px + var(--safe-b));
+    z-index: 2147483550; width: min(520px, 62vw); max-height: 34vh; overflow: auto;
+    background: rgba(0,0,0,.78); color: #a8ffbe; border: 1px solid #2f6b4a; border-radius: 8px;
+    padding: 8px 10px; font: 11px/1.45 Consolas, monospace; white-space: pre-wrap;
+    scrollbar-width: none; pointer-events: none; }
+  #debug::-webkit-scrollbar { width: 0; height: 0; }
+  #debug[hidden] { display: none; }
+
+  #rotate { position: fixed; inset: 0; z-index: 2147483400; display: none;
+    align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    background: #07101c; color: #d8ecff; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #rotate .ph { width: 74px; height: 44px; border: 3px solid #6fc0ff; border-radius: 8px;
+    animation: turn 1.8s ease-in-out infinite; }
+  @keyframes turn { 0%,20% { transform: rotate(0) } 55%,80% { transform: rotate(90deg) } 100% { transform: rotate(90deg) } }
+  @media (orientation: portrait) {
+    #rotate { display: flex; }
+    #boot { padding-top: calc(24px + var(--safe-t)); }
+  }
+  @font-face { font-family: "SimSun"; src: url("/mobile/fonts/songti.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "宋体"; src: url("/mobile/fonts/songti.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "SimHei"; src: url("/mobile/fonts/simhei.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "Arial"; src: url("/mobile/fonts/simhei.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "Tahoma"; src: url("/mobile/fonts/simhei.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "Times New Roman"; src: url("/mobile/fonts/simhei.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "SimSun_14pt_st"; src: url("/mobile/fonts/songti.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "SimSun_12pt_st"; src: url("/mobile/fonts/songti.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+  @font-face { font-family: "Arial_11pt_st"; src: url("/mobile/fonts/simhei.ttf") format("truetype"); font-weight: normal; font-style: normal; }
+
+  /* ===== 九选一面板（原版对话由客户端 NewNpcDiaDialog 播放） ===== */
+  #starterPick { position: fixed; inset: 0; z-index: 2147483700; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(900px 500px at 50% 0%, rgba(30,100,170,.55), transparent 70%),
+                rgba(3,10,18,.94); color: #e8f2ff;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  #starterPick[hidden] { display: none; }
+  #starterPick .sp-card { width: min(880px, 96vw); max-height: 92vh; overflow: auto;
+    border: 1px solid rgba(100,190,250,.55); border-radius: 18px;
+    background: rgba(5,20,36,.94); box-shadow: 0 20px 70px rgba(0,0,0,.65); padding: 18px 20px; }
+  #starterPick .sp-title { font-size: clamp(20px, 3vh, 28px); font-weight: 800; text-align: center;
+    letter-spacing: 2px; color: #fff; text-shadow: 0 2px 0 #0b4a86, 0 0 20px rgba(80,190,255,.5); }
+  #starterPick .sp-sub { margin: 6px 0 14px; text-align: center; font-size: 12px; line-height: 1.6; color: #9fc6ec; }
+  #starterPick .sp-story { margin: 0 0 14px; padding: 10px 14px; border-left: 3px solid rgba(120,210,255,.75);
+    background: rgba(10,36,62,.72); border-radius: 0 10px 10px 0; color: #dcefff;
+    font-size: 13px; line-height: 1.85; }
+  #starterPick .sp-story p { margin: 0 0 4px; }
+  #starterPick .sp-story p:last-child { margin-bottom: 0; }
+  #starterPick .sp-story b { color: #8fe0ff; }
+  #starterPick .sp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #starterPick .sp-item { appearance: none; border: 1px solid rgba(90,160,220,.35); border-radius: 12px;
+    background: rgba(8,30,52,.85); color: #e8f2ff; padding: 8px; cursor: pointer; text-align: center;
+    transition: border-color .15s, box-shadow .15s, transform .15s; }
+  #starterPick .sp-item:hover { border-color: rgba(120,210,255,.75); }
+  #starterPick .sp-item.sel { border-color: #5fe0a0; box-shadow: 0 0 0 2px rgba(80,230,160,.25), 0 0 22px rgba(80,230,160,.25); transform: translateY(-2px); }
+  #starterPick .sp-pic { height: 74px; display: flex; align-items: center; justify-content: center; }
+  #starterPick .sp-pic img { max-width: 96px; max-height: 74px; }
+  #starterPick .sp-fallback { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-weight: 800; font-size: 20px; color: #062038;
+    background: linear-gradient(180deg,#b9ecff,#58b6f0); }
+  #starterPick .sp-name { font-weight: 700; font-size: 14px; margin-top: 2px; }
+  #starterPick .sp-meta { font-size: 11px; color: #8fb8d8; margin-top: 2px; }
+  #starterPick .sp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  #starterPick #spHint { font-size: 12px; color: #9fc6ec; line-height: 1.5; }
+  #starterPick #spConfirm { appearance: none; border: 0; border-radius: 999px; padding: 10px 28px;
+    font-size: 15px; font-weight: 800; color: #062038; background: linear-gradient(180deg,#b9ecff,#58b6f0 60%,#2d86c9);
+    box-shadow: 0 4px 0 #12496f; }
+  #starterPick #spConfirm:disabled { opacity: .45; box-shadow: none; }
+  @media (max-width: 560px) { #starterPick .sp-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  /* 保真模式：只显示原版 SWF 自己的界面，隐藏页面自绘的选择页/登录页/HUD。 */
+  html.raw-mode #starterPick, html.raw-mode #boot, html.raw-mode #hud { display: none !important; }
+</style>
+<script>
+try {
+  var _q = new URLSearchParams(location.search);
+  var _raw = _q.get("raw");
+  if (_raw === "1" || (_raw !== "0" && _q.get("app") === "1")) {
+    document.documentElement.classList.add("raw-mode");
+  }
+} catch (e) {}
+</script>
+</head>
+<body>
+<div id="player"></div>
+<div id="starterPick" hidden>
+  <div class="sp-card">
+    <div class="sp-title">选择你的初始伙伴</div>
+    <div class="sp-sub">赛尔号 / 奥拉星 / 洛克王国 · 九选一<br>选中的设为首发；其余 8 只放进精灵仓库，随时可切换</div>
+    <div class="sp-story">
+      <p><b>机械师茜茜：</b>嘀——赛洛奥号主引擎启动完毕！欢迎登船，新船员！</p>
+      <p>赛尔号、奥拉星、洛克王国的航道在这里交汇。从今天起，三界的伙伴都会和你并肩作战。</p>
+      <p>先挑一位初始伙伴吧——九位伙伴都在舱里等着你，选一个最合眼缘的！</p>
+    </div>
+    <div id="spGrid" class="sp-grid"></div>
+    <div class="sp-foot"><span id="spHint">请选择一位伙伴</span><button id="spConfirm" type="button" disabled>确认选择</button></div>
+  </div>
+</div>
+
+
+<div id="boot">
+  <div class="logo">赛洛奥号</div>
+  <div class="sub">三界联动 · 手机版</div>
+  <div class="panel">
+    <div class="line">建议<b>横屏</b>、同一 Wi-Fi 下进入游戏。</div>
+    <div class="line">本机服务器：<b id="srvLabel">-</b></div>
+    <div class="acctRow">
+      <label>账号 / 米米号<input id="acctId" inputmode="numeric" pattern="[0-9]*"
+             maxlength="10" autocomplete="username" placeholder="9-10位数字"></label>
+      <label>密码<input id="acctPwd" type="password" maxlength="20"
+             autocomplete="current-password" placeholder="至少4位"></label>
+    </div>
+    <div class="acctActions">
+      <button id="newAcctBtn" type="button">随机新号</button>
+      <span id="acctHint">新账号首次进入自动注册，存档保存在本机服务器</span>
+    </div>
+    <div id="statusRow"><span id="statusDot"></span><span id="statusText">正在检测联机线路…</span></div>
+  </div>
+  <button id="startBtn" type="button">进 入 游 戏</button>
+  <div class="notice">作者 QQ：<b>1196350641</b> · 游戏免费 · 禁倒卖 · 请勿付费购买<br>本作品免费开源，请勿制作盈利私服</div>
+</div>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="loadingText">正在加载赛洛奥号…</div>
+  <div id="loadingTip">首次加载约 10~30 秒，请稍候</div>
+  <div class="notice">作者 QQ：<b>1196350641</b> · 游戏免费 · 禁倒卖 · 请勿付费购买<br>引擎：<b>Ruffle</b>（MIT / Apache-2.0） · 原作《赛尔号》© 淘米 · 仅供怀旧交流</div>
+</div>
+
+<div id="errbar" hidden><span id="errtext"></span><button id="errclose" aria-label="关闭">×</button></div>
+
+<div id="crash" hidden>
+  <div class="crash-card">
+    <div class="crash-title">Flash 运行崩溃 · 错误信息在报告最上面，请整段复制发给作者（QQ 1196350641）</div>
+    <div class="crash-foot">
+      <button id="crashSafe" type="button">安全修复（回克洛斯星）</button>
+      <button id="crashAlt" type="button">换 Ruffle 版本</button>
+      <button id="crashRender" type="button">换渲染器</button>
+      <button id="crashCopy" type="button">复制报告</button>
+      <button id="crashReload" type="button">返回登录</button>
+      <button id="crashH5" type="button">新客户端（备用）</button>
+    </div>
+    <textarea id="crashText" readonly></textarea>
+  </div>
+</div>
+
+<div id="logbox" hidden>
+  <div class="log-card">
+    <div class="log-title">错误日志（自动记录；复制后发给作者 QQ 1196350641）</div>
+    <div class="log-foot">
+      <button id="logCopy" type="button">复制全部</button>
+      <button id="logClear" type="button">清空</button>
+      <button id="logClose" type="button">关闭</button>
+    </div>
+    <textarea id="logText" readonly></textarea>
+  </div>
+</div>
+
+<div id="storage" hidden>
+  <div class="storage-card">
+    <div class="storage-title">存档无法写入：手机存储不足 / 应用数据受限</div>
+    <div class="storage-body" id="storageBody"></div>
+    <div class="storage-foot">
+      <button id="storageReload" type="button">我已清理，重试</button>
+      <button id="storageClose" type="button">继续（可能不保存）</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <button id="fsBtn" type="button">全屏</button>
+  <button id="dprBtn" type="button">画质</button>
+  <button id="renderBtn" type="button">渲染</button>
+  <button id="reloadBtn" type="button">重载</button>
+  <button id="logBtn" type="button">日志</button>
+</div>
+
+<div id="debug" hidden></div>
+
+<div id="rotate">
+  <div class="ph"></div>
+  <div>请横屏使用</div>
+</div>
+
+<script>
+/* 手机端最贵的一笔开销是 Ruffle 按 devicePixelRatio 放大 canvas：
+   舞台 960x560 在 DPR 2.75 的屏幕上实际渲染 2640x1540（约 407 万像素/帧）。
+   这里把后备缓冲固定为 1x（960x560，约 54 万像素），再由 CSS 放大到屏幕，
+   像素量少 7.5 倍；画面仍按舞台原始尺寸采样。?dpr=1.5 或右上角“画质”可调。 */
+(function () {
+  "use strict";
+  var nativeDpr = 1;
+  try { nativeDpr = window.devicePixelRatio || 1; } catch (e0) {}
+  var dpr = 1;
+  try {
+    var q = new URLSearchParams(location.search);
+    var qd = parseFloat(q.get("dpr"));
+    var stored = parseFloat(localStorage.getItem("seer_dpr") || "");
+    if (q.get("hd") === "1") dpr = nativeDpr;
+    else if (qd > 0) dpr = qd;
+    else if (stored > 0) dpr = stored;
+    else dpr = 1;
+  } catch (e1) { dpr = 1; }
+  if (!(dpr > 0) || !isFinite(dpr)) dpr = 1;
+  window.__seerNativeDpr = nativeDpr;
+  window.__seerDpr = dpr;
+  try {
+    Object.defineProperty(window, "devicePixelRatio", {
+      configurable: true,
+      get: function () { return dpr; }
+    });
+  } catch (e2) {}
+})();
+/* WebView 会把 Capacitor 注入脚本/跨域脚本的异常脱敏成 "Script error."（无文件名/行号/栈）。
+   这类异常不是游戏错误，但 Ruffle 可能把它当致命 panic。这里在最早的捕获阶段截住，
+   不让它继续冒泡到 Ruffle。真实同源异常（有 filename/lineno）照常上报。 */
+window.addEventListener("error", function (ev) {
+  try {
+    var msg = ev && ev.message ? String(ev.message) : "";
+    if (/^Script error\.?$/i.test(msg) || (ev && !ev.filename && !ev.lineno)) {
+      var where = "";
+      try { where = (ev && ev.target && (ev.target.src || ev.target.href || ev.target.currentSrc)) || ""; } catch (eW) {}
+      try {
+        if (window.__seerLog) window.__seerLog("blocked", msg || ("resource load error: " + where),
+          "file=" + ((ev && ev.filename) || "") + " line=" + ((ev && ev.lineno) || 0) + " col=" + ((ev && ev.colno) || 0), true);
+      } catch (eL) {}
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      try { console.log("[seer] masked cross-origin error blocked: " + msg); } catch (e3) {}
+    }
+  } catch (e4) {}
+}, true);
+</script>
+<script src="/mobile/local-server-shim.js?v=69"></script>
+<script>
+(function () {
+  /* Ruffle 双版本：默认 0.8.0；若在设备上 panic，崩溃页会写 seer_ruffle_alt=1，
+     下次从 /mobile/nightly/ 加载最新 nightly 构建。 */
+  var alt = false;
+  try {
+    var BUILD_KEY = "seer_ruffle_build";
+    var BUILD_ID = "v57";
+    if (localStorage.getItem(BUILD_KEY) !== BUILD_ID) {
+      localStorage.removeItem("seer_ruffle_alt");
+      localStorage.setItem(BUILD_KEY, BUILD_ID);
+    }
+    var _altSaved = localStorage.getItem("seer_ruffle_alt");
+    if (_altSaved === "1") alt = true;
+  } catch (e) {}
+  window.__ruffleAlt = alt;
+  window.__rufflePublicPath = alt ? "/mobile/nightly/" : "/mobile/";
+  window.__ruffleReady = new Promise(function (resolve) {
+    var s = document.createElement("script");
+    s.src = window.__rufflePublicPath + "ruffle.js";
+    s.onload = function () { resolve(true); };
+    s.onerror = function () { resolve(false); };
+    document.head.appendChild(s);
+  });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var PAGE_HOST = location.hostname || "127.0.0.1";
+  var PARAMS = new URLSearchParams(location.search);
+  var LOCAL = PARAMS.get("local") === "1" && !!(window.seerLocal && window.seerLocal.enabled);
+  var WS_URL = LOCAL ? ("ws://" + PAGE_HOST + ":8082/") : (PARAMS.get("ws") || ("ws://" + PAGE_HOST + ":8082/"));
+  var SWF_URL = PARAMS.get("swf") || "/Client.swf?v=48";
+  var DEBUG = PARAMS.get("debug") === "1";
+  var IS_APP = PARAMS.get("app") === "1";
+  // 渲染器：默认 wgpu-webgl。战斗（PetFight）依赖 BitmapData.draw，
+  // canvas 软件渲染不支持 draw() 会导致战斗不显示/卡死；wgpu 完整支持。
+  // 旧设备/驱动异常时可在 HUD「渲染」或崩溃页切回 canvas（稳定档）。
+  var RENDERER_KEY = "seer_renderer_v3";
+  var RENDERER = "wgpu";
+  try {
+    var _rend = localStorage.getItem(RENDERER_KEY);
+    if (_rend === "canvas" || _rend === "wgpu") RENDERER = _rend;
+  } catch (e0) {}
+  // 手机端底层重建：APK（Capacitor https 环境）默认改用 Canvas 软件渲染。
+  // OPPO/联发科等机型的 WebView GPU 驱动在 Ruffle 的 wgpu-webgl 上会整屏挂死
+  // （画面完全静止、音乐消失）；Canvas 后端与 GPU 驱动无关，稳定优先。
+  // 桌面开发环境仍默认 wgpu；HUD「渲染」按钮可随时切回清晰档。
+  try {
+    if (!localStorage.getItem(RENDERER_KEY) && (window.Capacitor || location.protocol === "https:")) {
+      RENDERER = "canvas";
+    }
+  } catch (eCap) {}
+  // embedded：Ruffle 自带字体渲染，避开 canvas 字体 getImageData 回读（手机上非常慢）；
+  // 中文由 fontSources 的 simhei/songti + defaultFonts 映射，登录界面已验证正常。
+  var FONT_RENDERER = PARAMS.get("font") === "canvas" ? "canvas" : "embedded";
+  // 0.75x 流畅档同时把舞台帧率降到 20（24fps 的 83%），进一步省 CPU。
+  var FRAME_RATE = Number(PARAMS.get("fps")) ||
+    ((window.__seerDpr && window.__seerDpr <= 0.75) ? 20 : 24);
+  function rendererValue() { return RENDERER === "wgpu" ? "wgpu-webgl" : "canvas"; }
+  function toggleRenderer() {
+    try { localStorage.setItem(RENDERER_KEY, RENDERER === "canvas" ? "wgpu" : "canvas"); } catch (e1) {}
+    location.reload();
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var boot = $("boot"), loading = $("loading"), errbar = $("errbar");
+  var debugBox = $("debug");
+  var started = false, player = null, readyTimer = null;
+
+  // ===== 全局错误日志（v34）：页面异常、Promise、资源 404、Ruffle console.error、
+  // AVM2/Rust panic、Worker 错误全部记录到 localStorage，HUD「日志」可一键复制。 =====
+  var LOG_KEY = "seer_error_log_v2";
+  var LOG_MAX = 300;
+  var logArr = [];
+  try {
+    var _lv = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+    if (_lv instanceof Array) logArr = _lv;
+  } catch (eL0) { logArr = []; }
+  var logFlushTimer = null;
+  // 去重表：手机端长跑修复。原来 logLast 是一个只写不删的对象，每条不同的
+  // kind|msg 组合都会永久占一个 key（key 还包含整条消息文本，最长 2000 字符）。
+  // 长时间游玩后它会涨到几万条，白白吃掉 WebView 内存。改成 Map + 容量上限。
+  var logLast = new Map();
+  var LOG_LAST_MAX = 400;
+  function pruneLogLast(now) {
+    if (logLast.size <= LOG_LAST_MAX) return;
+    var it = logLast.entries(), drop = logLast.size - LOG_LAST_MAX, n = 0;
+    while (n < drop && it.hasNext()) { it.next(); n++; }
+    // Map 保持插入序，删掉最老的一批
+    var keys = [];
+    var it2 = logLast.keys(), k = 0;
+    while (k < drop && it2.hasNext()) { keys.push(it2.next().value); k++; }
+    for (var i = 0; i < keys.length; i++) logLast.delete(keys[i]);
+  }
+  window.__seerLogCtx = {
+    renderer: RENDERER === "wgpu" ? "wgpu-webgl" : "canvas",
+    ruffle: "", url: location.href, ua: navigator.userAgent
+  };
+  function flushLog() {
+    try {
+      while (logArr.length > LOG_MAX) logArr.shift();
+      localStorage.setItem(LOG_KEY, JSON.stringify(logArr));
+    } catch (eL1) {}
+  }
+  function seerLog(kind, msg, detail, immediate) {
+    try {
+      var m = String(msg == null ? "" : msg);
+      var d = String(detail == null ? "" : detail);
+      if (m.length > 2000) m = m.slice(0, 2000);
+      if (d.length > 8000) d = d.slice(0, 8000);
+      var now = Date.now();
+      var key = kind + "|" + m;
+      var last = logLast.get(key);
+      if (last !== undefined && now - last < 2000) return;
+      logLast.set(key, now);
+      pruneLogLast(now);
+      var ctx = window.__seerLogCtx || {};
+      logArr.push({ t: now, k: kind, m: m, d: d, r: ctx.renderer || "", rf: ctx.ruffle || "" });
+      if (logArr.length > LOG_MAX) logArr.splice(0, logArr.length - LOG_MAX);
+      if (immediate) flushLog();
+      else {
+        clearTimeout(logFlushTimer);
+        logFlushTimer = setTimeout(flushLog, 400);
+      }
+    } catch (eL2) {}
+  }
+  window.__seerLog = seerLog;
+  window.__seerLogFlush = flushLog;
+  function fmtLogTime(t) {
+    try { return new Date(t).toLocaleString("zh-CN", { hour12: false }); } catch (eL3) { return String(t); }
+  }
+  function buildLogText() {
+    var ctx = window.__seerLogCtx || {};
+    var lines = [];
+    lines.push("== 赛洛奥号 错误日志 ==");
+    lines.push("生成时间: " + fmtLogTime(Date.now()));
+    lines.push("页面: " + location.href);
+    lines.push("渲染器: " + (ctx.renderer || "") + " / Ruffle: " + (ctx.ruffle || "?"));
+    lines.push("UA: " + navigator.userAgent);
+    lines.push("共 " + logArr.length + " 条（上限 " + LOG_MAX + "，同类 2 秒内去重）");
+    lines.push("");
+    for (var li = 0; li < logArr.length; li++) {
+      var le = logArr[li] || {};
+      lines.push("[" + fmtLogTime(le.t) + "] [" + (le.k || "?") + "] renderer=" + (le.r || "?") + " ruffle=" + (le.rf || "?"));
+      lines.push(String(le.m || ""));
+      if (le.d) lines.push(String(le.d));
+      lines.push("");
+    }
+    return lines.join(String.fromCharCode(10));
+  }
+  function renderLogBox() {
+    var ta = $("logText");
+    if (ta) {
+      ta.value = buildLogText();
+      try { ta.scrollTop = 0; } catch (eL4) {}
+    }
+  }
+  function copyTextToClipboard(text, btn) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      } else {
+        var tmp = document.createElement("textarea");
+        tmp.value = text;
+        tmp.style.position = "fixed"; tmp.style.left = "-9999px";
+        document.body.appendChild(tmp); tmp.select(); document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      if (btn) btn.textContent = "已复制";
+    } catch (eL5) { if (btn) btn.textContent = "请长按复制"; }
+  }
+  function showStorageWarning(detail) {
+    var box = $("storage"), body = $("storageBody");
+    if (!box || !body) return;
+    var lines = [
+      "错误：Write permission denied（WebView 无法写入存档）。",
+      "",
+      "这不是游戏代码错误，而是手机的 WebView 存储被拒绝：",
+      "1) 手机剩余空间不足（APK 约 396MB，建议至少留 1–2GB）；",
+      "2) 赛洛奥号的应用数据 / WebView IndexedDB 配额已满或损坏。",
+      "",
+      "处理顺序：",
+      "A. 设置 → 存储：清理出 1–2GB；回来点「我已清理，重试」。",
+      "B. 还不行：设置 → 应用 → 赛洛奥号 → 存储 → 清除数据（会清空本机存档；重新开始会重新发放全图鉴）。",
+      "C. 仍不行：卸载重装（先确认空间足够）。",
+      "",
+      "全图鉴发放本身只需要约 1.5MB 存档；出现这个错误时，任何版本都写不进去，必须先恢复手机存储写入。"
+    ];
+    if (detail) lines.push("", "诊断信息：" + String(detail).slice(0, 500));
+    body.textContent = lines.join(String.fromCharCode(10));
+    box.hidden = false;
+    try { seerLog("storage", "Write permission denied", String(detail || ""), true); } catch (eS0) {}
+    try { flushLog(); } catch (eS1) {}
+  }
+  function checkStorageQuota() {
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+      if (navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (est) {
+          var quota = Number(est.quota) || 0;
+          var usage = Number(est.usage) || 0;
+          var free = quota - usage;
+          if (quota > 0 && free < 64 * 1024 * 1024) {
+            showStorageWarning("storage.estimate quota=" + quota + " usage=" + usage + " free=" + free);
+          }
+        }).catch(function () {});
+      }
+    } catch (eS2) {}
+  }
+  var storageReload = $("storageReload");
+  if (storageReload) storageReload.onclick = function () { try { flushLog(); } catch (eS3) {} location.reload(); };
+  var storageClose = $("storageClose");
+  if (storageClose) storageClose.onclick = function () { $("storage").hidden = true; };
+  checkStorageQuota();
+  seerLog("boot", "app start; renderer=" + RENDERER, "url=" + location.href, true);
+
+  // 把 Ruffle/WASM 的 console 输出也收进调试面板，手机没有远程控制台时靠这个排查
+  var _origLog = console.log, _origWarn = console.warn, _origErr = console.error;
+  function captureConsole(level, args) {
+    var text = "";
+    try {
+      var parts = [];
+      for (var i = 0; i < args.length; i++) {
+        var a = args[i];
+        var t = "";
+        try { t = typeof a === "object" ? JSON.stringify(a) : String(a); }
+        catch (jc) { t = String(a); }
+        parts.push(t);
+      }
+      text = parts.join(" ");
+      if (level === "error" || level === "warn") {
+        try {
+          var mm = /Version: ([^|]+?)\s*\|/.exec(text);
+          if (mm) window.__seerLogCtx.ruffle = String(mm[1]).trim();
+          var rm = /Used renderer: (\S+)/.exec(text);
+          if (rm) window.__seerLogCtx.renderer = String(rm[1]).trim();
+        } catch (eL6) {}
+        seerLog("console-" + level, text, "", level === "error");
+        if (level === "error" && /Write permission denied|QuotaExceeded|quota/i.test(text)) {
+          showStorageWarning(text);
+        }
+      }
+      if (!DEBUG) return;
+      debugBox.hidden = false;
+      debugBox.textContent += "[" + level + " " + new Date().toLocaleTimeString() + "] " + text + String.fromCharCode(10);
+      debugBox.scrollTop = debugBox.scrollHeight;
+    } catch (e) {}
+  }
+  console.log = function () { captureConsole("log", arguments); _origLog.apply(console, arguments); };
+  console.warn = function () { captureConsole("warn", arguments); _origWarn.apply(console, arguments); };
+  console.error = function () { captureConsole("error", arguments); _origErr.apply(console, arguments); };
+
+  function log(msg) {
+    try { console.log("[seer-mobile] " + msg); } catch (e) {}
+  }
+
+  var errTimer = null;
+  function showError(msg) {
+    $("errtext").textContent = String(msg || "未知错误");
+    errbar.hidden = false;
+    log("ERROR " + msg);
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { errbar.hidden = true; }, 15000);
+  }
+
+  $("errclose").onclick = function () {
+    clearTimeout(errTimer);
+    errbar.hidden = true;
+  };
+
+  // Ruffle 致命错误（panic）会把完整报告放在它自己的详情框里：抓出来给玩家看/复制。
+  var PAGE_START = Date.now();
+  var PANIC_AUTOFIX_KEY = "seer_panic_autofix";
+  var PANIC_AUTOFIX_MS = 150000;
+  function safeResetAndReload() {
+    // 只做地图回 1 + 宠物清洗；不删“已选初始伙伴”标记，避免看起来像进度重置。
+    var go = function () { setTimeout(function () { location.reload(); }, 350); };
+    try {
+      if (window.seerLocal && window.seerLocal.safeReset) {
+        window.seerLocal.safeReset().then(go).catch(go);
+      } else { go(); }
+    } catch (e1) { go(); }
+  }
+  function showCrash(report) {
+    var box = $("crash"), ta = $("crashText");
+    if (!box || !ta) return;
+    try { seerLog("ruffle-panic", String(report || ""), "page=" + location.href, true); } catch (eP0) {}
+    // 真实 Ruffle panic（如 "cannot recursively acquire mutex"）：先自动切到另一版
+    // Ruffle（0.8 ↔ nightly）再重载一次；两版都崩才停在报告页，避免一崩就打断玩家。
+    if (!/Error message:\s*Script error\.?/i.test(String(report || ""))) {
+      var panicTry = 0;
+      try { panicTry = Number(sessionStorage.getItem("seer_panic_alt_try") || "0") || 0; } catch (ePT) {}
+      if (panicTry < 1) {
+        try { sessionStorage.setItem("seer_panic_alt_try", "1"); } catch (ePT2) {}
+        try {
+          if (localStorage.getItem("seer_ruffle_alt") === "1") localStorage.removeItem("seer_ruffle_alt");
+          else localStorage.setItem("seer_ruffle_alt", "1");
+        } catch (ePT3) {}
+        try { saveNow(); } catch (ePT4) {}
+        try { recordJsError("ruffle-panic-autoswitch", String(report || "").slice(0, 500), "", 0, ""); } catch (ePT5) {}
+        log("RUFFLE PANIC -> 自动切换 Ruffle 版本后重载");
+        try { showError("Flash 崩溃，已自动切换 Ruffle 版本重试…"); } catch (ePT6) {}
+        setTimeout(function () { location.reload(); }, 800);
+        return;
+      }
+    }
+    // 兜底：即使 player.panic 的拦截没生效，也不让“Script error.”这种
+    // WebView 脱敏噪音占满全屏；只提示一次，HUD 的重载仍可点。
+    var rep = String(report || "");
+    if (/Error message:\s*Script error\.?/i.test(rep) &&
+        /Error stack:\s*```\s*```/i.test(rep)) {
+      log("MASKED PANIC REPORT");
+      try { recordJsError("ruffle-panic", "Script error.", "", 0, ""); } catch (e5) {}
+      try { localStorage.setItem("seer_last_panic", rep); } catch (e4) {}
+      // 阶梯恢复，尽量不让玩家看到红页：
+      // 0) 先原样重载（多数是一次性环境噪音）；
+      // 1) 再换渲染器（wgpu ↔ canvas）；
+      // 2) 再换 Ruffle 版本（0.8 ↔ nightly）；
+      // 3) 三种都试过仍出现，才显示带按钮的崩溃页。
+      var step = 0;
+      try { step = Number(sessionStorage.getItem("seer_masked_step") || "0") || 0; } catch (e6) {}
+      if (step < 3) {
+        try { sessionStorage.setItem("seer_masked_step", String(step + 1)); } catch (e7) {}
+        saveNow();
+        if (step === 0) {
+          showError("环境级脚本异常：2 秒后自动重载（存档不丢）…");
+          setTimeout(function () { location.reload(); }, 1800);
+        } else if (step === 1) {
+          showError("再次出现：自动切换渲染器后重载…");
+          setTimeout(toggleRenderer, 1800);
+        } else {
+          showError("再次出现：自动切换 Ruffle 版本后重载…");
+          setTimeout(function () {
+            try {
+              if (localStorage.getItem("seer_ruffle_alt") === "1") localStorage.removeItem("seer_ruffle_alt");
+              else localStorage.setItem("seer_ruffle_alt", "1");
+            } catch (e8) {}
+            location.reload();
+          }, 1800);
+        }
+        return;
+      }
+      report = "【连续 3 次 WebView 脱敏脚本异常；已自动尝试：重载 / 换渲染器 / 换 Ruffle】\n" +
+               "建议先更新手机的 Android System WebView（Play 商店），或点下方按钮换模式。\n\n" + rep;
+    }
+    ta.value = String(report || "(Ruffle 没有给出报告)");
+    // Ruffle 的报告顺序是“# Error Info → 播放器信息 → 元数据”，真错误在最上面。
+    // 手机上文本框很高，默认滚到底只会看到 metadata，所以强制回到顶部。
+    try { ta.scrollTop = 0; ta.setSelectionRange(0, 0); } catch (e2) {}
+    try { localStorage.setItem("seer_last_panic", String(report || "")); } catch (e0) {}
+    try { saveNow(); } catch (e1) {}
+    // 不再自动重载/跳转，避免“反复回到登录界面”的循环；停在报告页由玩家选择重试或备用客户端。
+    log("RUFFLE PANIC，停在崩溃报告页");
+    box.hidden = false;
+    try { loading.classList.remove("show"); } catch (e) {}
+  }
+  (function watchPanic() {
+    var captured = false;
+    function readReport(host) {
+      var sr = host && host.shadowRoot;
+      if (!sr) return null;
+      var n = sr.getElementById("panic");
+      if (!n) return null;
+      // Ruffle 0.8 的崩溃页也在 shadow root 里；详情 textarea 一直是渲染好的，
+      // 不用先点“查看错误详情”也能读到完整报告。
+      var ta = sr.querySelector("#panic-details-content textarea");
+      var report = ta && ta.value ? ta.value : (n.innerText || "");
+      // 详情文本框里是完整的 # Error Info + 播放器信息 + metadata；
+      // #panic-body 是 Ruffle 的简要错误，补在最前面，避免只看到 metadata。
+      var bodyEl = sr.getElementById("panic-body");
+      var bodyText = bodyEl && bodyEl.innerText ? String(bodyEl.innerText).trim() : "";
+      if (bodyText && report.indexOf(bodyText) < 0) {
+        report = "【Ruffle 错误摘要】" + bodyText + "\n\n" + report;
+      }
+      if (!report) return "";
+      return report;
+    }
+    function check() {
+      if (captured) return;
+      var hosts = [];
+      try { if (window.__seerPlayer) hosts.push(window.__seerPlayer); } catch (e) {}
+      try {
+        var list = document.querySelectorAll("ruffle-player");
+        for (var i = 0; i < list.length; i++) hosts.push(list[i]);
+      } catch (e2) {}
+      for (var h = 0; h < hosts.length; h++) {
+        var report = readReport(hosts[h]);
+        if (report === null) continue;
+        captured = true;
+        if (!report) report = "(Ruffle 崩溃页已出现，但没有可读报告)";
+        try { localStorage.setItem("seer_last_panic", report); } catch (e3) {}
+        log("RUFFLE PANIC" + String.fromCharCode(10) + report.slice(0, 2000));
+        showCrash(report);
+        return;
+      }
+    }
+    setInterval(check, 800);
+  })();
+  var crashCopy = $("crashCopy"), crashReload = $("crashReload");
+  if (crashCopy) crashCopy.onclick = function () {
+    var ta = $("crashText");
+    var full = String(ta.value || "") + String.fromCharCode(10,10) + buildLogText();
+    copyTextToClipboard(full, crashCopy);
+  };
+  if (crashReload) crashReload.onclick = function () { saveNow(); setTimeout(function () { location.reload(); }, 400); };
+  var crashSafe = $("crashSafe");
+  if (crashSafe) crashSafe.onclick = function () {
+    crashSafe.disabled = true;
+    crashSafe.textContent = "正在修复…";
+    safeResetAndReload();
+  };
+  var crashAlt = $("crashAlt");
+  if (crashAlt) crashAlt.onclick = function () {
+    crashAlt.disabled = true;
+    crashAlt.textContent = "切换中…";
+    try {
+      if (localStorage.getItem("seer_ruffle_alt") === "1") localStorage.removeItem("seer_ruffle_alt");
+      else localStorage.setItem("seer_ruffle_alt", "1");
+    } catch (e) {}
+    setTimeout(function () { location.reload(); }, 250);
+  };
+  var crashRender = $("crashRender");
+  if (crashRender) {
+    crashRender.textContent = RENDERER === "canvas" ? "换 wgpu（画质）" : "换 canvas（稳定）";
+    crashRender.onclick = function () {
+      crashRender.disabled = true;
+      crashRender.textContent = "切换中…";
+      setTimeout(toggleRenderer, 250);
+    };
+  }
+  var crashH5 = $("crashH5");
+  if (crashH5) crashH5.onclick = function () {
+    saveNow();
+    setTimeout(function () {
+      location.href = "/mobile/h5/index.html?local=1&app=1&from=classic";
+    }, 300);
+  };
+  var logBtn = $("logBtn");
+  if (logBtn) logBtn.onclick = function () { renderLogBox(); $("logbox").hidden = false; };
+  var logCopy = $("logCopy");
+  if (logCopy) logCopy.onclick = function () { copyTextToClipboard(buildLogText(), logCopy); };
+  var logClear = $("logClear");
+  if (logClear) logClear.onclick = function () {
+    if (!window.confirm("清空全部错误日志？")) return;
+    logArr = [];
+    try { localStorage.removeItem(LOG_KEY); } catch (eL7) {}
+    renderLogBox();
+  };
+  var logClose = $("logClose");
+  if (logClose) logClose.onclick = function () { $("logbox").hidden = true; };
+  function saveNow() {
+    try {
+      if (window.seerLocal && window.seerLocal.saveNow) window.seerLocal.saveNow();
+    } catch (e) {}
+  }
+  // 页面层每 5 秒主动落盘一次（服务端另有 3 秒 autosave），崩溃时最多丢几秒。
+  setInterval(function () {
+    if (window.seerLocal && window.seerLocal.ready) saveNow();
+  }, 10000);
+  $("reloadBtn").onclick = function () {
+    if (!window.confirm("重载游戏？（会先保存存档，不会重置进度）")) return;
+    saveNow();
+    setTimeout(function () { location.reload(); }, 1500);
+  };
+  var renderBtn = $("renderBtn");
+  if (renderBtn) {
+    renderBtn.textContent = "渲染·" + (RENDERER === "canvas" ? "稳" : "清");
+    renderBtn.onclick = function () {
+      var cur = RENDERER === "canvas" ? "canvas 稳定（省电/兼容）" : "wgpu 清晰（快/高画质）";
+      var next = RENDERER === "canvas" ? "wgpu 清晰" : "canvas 稳定";
+      if (!window.confirm("切换渲染器会重载游戏（存档不丢）。\n当前：" + cur + "\n切换到：" + next + "？")) return;
+      saveNow();
+      toggleRenderer();
+    };
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { saveNow(); try { flushLog(); } catch (eL8) {} }
+  });
+  window.addEventListener("pagehide", function () { saveNow(); try { flushLog(); } catch (eL9) {} });
+  $("fsBtn").onclick = function () { requestFullscreen(); };
+  if (IS_APP) $("fsBtn").style.display = "none";
+
+  // 画质切换：1x（默认，最省）→ 1.5x → 2x（接近原版清晰度），写入 localStorage 后重载。
+  // 1x 默认；0.75x 是流畅档（同时把舞台帧率降到 20）；1.5/2x 给高分屏。
+  var DPR_STEPS = [1, 0.75, 1.5, 2];
+  var dprBtn = $("dprBtn");
+  if (dprBtn) {
+    var curDpr = window.__seerDpr || 1;
+    dprBtn.textContent = "画质 " + curDpr + "x";
+    dprBtn.onclick = function () {
+      var idx = 0;
+      for (var di = 0; di < DPR_STEPS.length; di++) {
+        if (Math.abs(DPR_STEPS[di] - curDpr) < 0.01) { idx = di; break; }
+      }
+      var next = DPR_STEPS[(idx + 1) % DPR_STEPS.length];
+      try { localStorage.setItem("seer_dpr", String(next)); } catch (e) {}
+      dprBtn.textContent = "切换 " + next + "x…";
+      saveNow();
+      setTimeout(function () { location.reload(); }, 400);
+    };
+  }
+
+  function requestFullscreen() {
+    var el = document.documentElement;
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+    if (!fn) return false;
+    try {
+      var p = fn.call(el);
+      if (p && p.then) p.then(function () { lockLandscape(); }).catch(function () {});
+      else lockLandscape();
+      return true;
+    } catch (e) { log("fullscreen fail " + e); return false; }
+  }
+
+  function lockLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  // 赛尔号舞台固定 960x560，按视口等比缩放并留黑边，避免手机裁掉界面
+  function resizeStage() {
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var scale = Math.min(vw / 960, vh / 560);
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    $("player").style.transform = "translate(-50%, -50%) scale(" + scale + ")";
+    var gameH = 560 * scale;
+    var top = Math.max(0, (vh - gameH) / 2) + "px";
+    loading.style.paddingTop = top;
+  }
+  window.addEventListener("resize", resizeStage);
+  window.addEventListener("orientationchange", function () {
+    setTimeout(resizeStage, 150);
+  });
+  resizeStage();
+
+  $("srvLabel").textContent = LOCAL ? ("本机存档 · " + (location.port || "8089")) : (PAGE_HOST + ":8089");
+
+  // 本地账号：手机端原生输入，首次登录由服务器自动注册
+  var params = PARAMS;
+  var acctIdEl = $("acctId"), acctPwdEl = $("acctPwd");
+  var ACCOUNT_KEY = "seer_mobile_account_v1", PWD_KEY = "seer_mobile_pwd_v1";
+  function genAccount() {
+    return String(100000000 + Math.floor(Math.random() * 900000000));
+  }
+  function saveAccount(id, pwd) {
+    try {
+      localStorage.setItem(ACCOUNT_KEY, id);
+      localStorage.setItem(PWD_KEY, pwd);
+    } catch (e) {}
+  }
+  (function loadAccount() {
+    var id = params.get("account"), pwd = params.get("pwd");
+    if (!id) { try { id = localStorage.getItem(ACCOUNT_KEY); } catch (e) {} }
+    if (!pwd) { try { pwd = localStorage.getItem(PWD_KEY); } catch (e) {} }
+    acctIdEl.value = id || genAccount();
+    acctPwdEl.value = pwd || "123456";
+  })();
+  window.seerMobileCreds = function () {
+    return acctIdEl.value.trim() + "|" + acctPwdEl.value;
+  };
+  window.seerIsMobile = function () { return true; };
+  function collectCreds() {
+    var id = acctIdEl.value.trim();
+    var pwd = acctPwdEl.value;
+    if (!/^\d{9,10}$/.test(id) || Number(id) < 100000000 || Number(id) > 2000000000) {
+      showError("账号请输入 9~10 位数字米米号（100000000 起）。");
+      return false;
+    }
+    if (pwd.length < 4 || pwd.indexOf("|") >= 0) {
+      showError("密码至少 4 位，且不能包含 | 字符。");
+      return false;
+    }
+    saveAccount(id, pwd);
+    return true;
+  }
+  $("newAcctBtn").addEventListener("click", function () {
+    var id = genAccount();
+    acctIdEl.value = id;
+    if (!acctPwdEl.value) acctPwdEl.value = "123456";
+    saveAccount(id, acctPwdEl.value);
+    $("acctHint").textContent = "已生成新账号，进入后自动注册";
+    statusText.textContent = "新账号：" + id;
+    dot.className = "ok";
+  });
+
+  // 预检 WebSocket → TCP 桥，手机端可先看到线路是否通
+  var dot = $("statusDot"), statusText = $("statusText");
+  dot.className = "wait";
+  var preflightDone = false;
+  function markLine(ok, text) {
+    preflightDone = true;
+    dot.className = ok ? "ok" : "bad";
+    statusText.textContent = text;
+  }
+  try {
+    var ws = new WebSocket(WS_URL);
+    var preTimer = setTimeout(function () {
+      if (!preflightDone) markLine(false, LOCAL ? "单机引擎启动超时" : ("联机线路超时（" + WS_URL + "）"));
+      try { ws.close(); } catch (e) {}
+    }, LOCAL ? 45000 : 6000);
+    ws.onopen = function () {
+      clearTimeout(preTimer);
+      if (!preflightDone) markLine(true, LOCAL ? "单机引擎已就绪" : "联机线路正常");
+      setTimeout(function () { try { ws.close(); } catch (e) {} }, 800);
+    };
+    ws.onerror = function () {
+      clearTimeout(preTimer);
+      if (!preflightDone) markLine(false, LOCAL ? "单机引擎无法启动" : ("无法连接联机线路：" + WS_URL));
+    };
+  } catch (e) {
+    markLine(false, LOCAL ? "单机引擎不可用" : ("联机线路不可用：" + WS_URL));
+  }
+
+  // 最近 15 条页面 JS 异常写入 localStorage，崩溃页会一起带出来，方便定位。
+  function recordJsError(kind, msg, src, line, stack) {
+    try {
+      var key = "seer_js_errors_v1";
+      var arr = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!(arr instanceof Array)) arr = [];
+      arr.push({ t: new Date().toISOString(), kind: kind, msg: String(msg || ""),
+                 src: String(src || ""), line: line || 0,
+                 stack: String(stack || "").slice(0, 1200) });
+      while (arr.length > 15) arr.shift();
+      localStorage.setItem(key, JSON.stringify(arr));
+    } catch (e) {}
+  }
+
+  window.onerror = function (msg, src, line, col, err) {
+    var text = String(msg || "");
+    try { seerLog("js-error", text || "(empty)", (src || "") + ":" + (line || 0) + " col=" + (col || 0) + String.fromCharCode(10) + ((err && err.stack) || ""), true); } catch (eO0) {}
+    if (/Write permission denied|QuotaExceeded|quota/i.test(text)) showStorageWarning(text);
+    recordJsError("onerror", text, src, line, err && err.stack);
+    // Capacitor 注入脚本 / 跨域脚本抛出的异常会被 WebView 脱敏成 "Script error."，
+    // 没有文件名、行号和堆栈，也无法据此定位；这类非致命噪音只记录，不挡游戏。
+    if (/^Script error\.?$/i.test(text) || (!src && !line)) {
+      log("MASKED JS ERROR " + text);
+      return true;
+    }
+    showError("脚本错误：" + text + "\n" + (src || "") + ":" + (line || ""));
+    return false;
+  };
+  window.addEventListener("unhandledrejection", function (ev) {
+    var reason = ev.reason || {};
+    var text = reason.message || reason;
+    try { seerLog("promise", String(text || ""), (reason && reason.stack) || "", true); } catch (eO1) {}
+    if (/Write permission denied|QuotaExceeded|quota/i.test(String(text))) showStorageWarning(String(text));
+    recordJsError("rejection", text, "", 0, reason.stack);
+    if (/^Script error\.?$/i.test(String(text))) {
+      log("MASKED JS REJECTION " + text);
+      return;
+    }
+    showError("异步错误：" + text);
+  });
+
+  function startGame() {
+    if (started) return;
+    started = true;
+    boot.classList.add("hide");
+    loading.classList.add("show");
+    // 浏览器里不再自动请求 Fullscreen：部分内置浏览器会因此重载页面。
+    // APK 外壳自己处理沉浸式全屏；桌面可点右上角「全屏」。
+    if (IS_APP) $("fsBtn").style.display = "none";
+    var go = function () { startGameInner(); };
+    if (window.__ruffleReady && window.__ruffleReady.then) {
+      window.__ruffleReady.then(go);
+    } else {
+      go();
+    }
+  }
+
+  function startGameInner() {
+    var RufflePlayer = window.RufflePlayer;
+    if (!RufflePlayer) {
+      showError("Ruffle 运行库未加载，请检查 /mobile/ruffle.js 是否存在。");
+      loading.classList.remove("show");
+      return;
+    }
+    RufflePlayer.config = {
+      publicPath: window.__rufflePublicPath || "/mobile/",
+      base: location.origin + "/",
+      fontSources: FONT_RENDERER === "embedded" ? ["/mobile/fonts/simhei.ttf", "/mobile/fonts/songti.ttf"] : [],
+      defaultFonts: { sans:["宋体","SimHei"], serif:["宋体","SimHei"], typewriter:["宋体","SimHei"], _sans:["宋体","SimHei"], _serif:["宋体","SimHei"], _typewriter:["宋体","SimHei"] },
+      deviceFontRenderer: FONT_RENDERER, frameRate: FRAME_RATE,
+      letterbox: "on",
+      scale: "showAll",
+      autoplay: "on",
+      // 安卓 WebView/ColorOS 的页面可见性上报不可靠：一旦误判为隐藏，
+      // Ruffle 默认会暂停执行（画面定格 + 声音消失）。强制不因可见性暂停。
+      backgroundExecution: "unpause",
+      urlRewriteRules: [
+        [/^https?:\/\/127\.0\.0\.1:8089\//, location.origin + "/"],
+        [/^https?:\/\/localhost:8089\//, location.origin + "/"]
+      ],
+      unmuteOverlay: "hidden",
+      preferredRenderer: rendererValue(),
+      logLevel: DEBUG ? "info" : "error"
+    };
+
+    try {
+      var ruffle = RufflePlayer.newest();
+      player = ruffle.createPlayer();
+      window.__seerPlayer = player;
+      // Ruffle 会把 WebView 脱敏后的 "Script error."（无文件名/行号/栈，通常来自
+      // Capacitor 注入脚本或跨域脚本）当成致命 panic。v26 起页面层已确认这类不是
+      // 游戏错误；这里拦在 player.panic 之前，不再弹全屏崩溃页，只提示一次。
+      // 注意：player.panic 是 load() 之后才挂到实例上的，必须在 load 前后各装一次。
+      function installPanicFilter() {
+        if (!player || player.__seerPanicFiltered) return;
+        var orig = player.panic;
+        if (typeof orig !== "function") return;
+        player.__seerPanicFiltered = true;
+        player.panic = function (err) {
+          var msg = "";
+          try {
+            var e0 = err && err.cause ? err.cause : err;
+            msg = String((e0 && (e0.message || e0.name)) || e0 || "");
+          } catch (x0) {}
+          if (/^Script error\.?$/i.test(msg)) {
+            try { recordJsError("ruffle-panic", msg, "", 0, ""); } catch (x1) {}
+            log("IGNORED MASKED PANIC: " + msg);
+            showError("已忽略一次 WebView 脱敏脚本异常（不是游戏错误）。若画面卡住，点右上角「重载」。");
+            return;
+          }
+          return orig.apply(player, arguments);
+        };
+      }
+      installPanicFilter();
+      player.style.width = "960px";
+      player.style.height = "560px";
+      $("player").appendChild(player);
+      resizeStage();
+
+      player.addEventListener("loadedmetadata", function () {
+        loading.classList.remove("show");
+        log("loadedmetadata");
+        // 稳定运行 90 秒后清零脱敏异常的阶梯计数，下次再遇到从第 1 档重新开始。
+        setTimeout(function () {
+          try { sessionStorage.removeItem("seer_masked_step"); } catch (e9) {}
+          try { sessionStorage.removeItem("seer_panic_alt_try"); } catch (e9b) {}
+        }, 90000);
+      });
+      player.addEventListener("error", function (e) {
+        var extra = "";
+        try { if (e && e.error) extra = "\n" + (e.error.stack || e.error); } catch (x) {}
+        showError("Flash 运行错误：" + (e && e.message || e) + extra);
+        loading.classList.remove("show");
+      });
+
+      log("loading SWF " + SWF_URL + " via " + WS_URL);
+      var loadPromise = player.load({
+        url: SWF_URL,
+        base: location.origin + "/",
+        autoplay: "on",
+        unmuteOverlay: "hidden",
+        letterbox: "on",
+        scale: "showAll",
+        quality: "low",
+        backgroundExecution: "unpause",
+        wmode: "direct",
+        urlRewriteRules: [
+          [/^https?:\/\/127\.0\.0\.1:8089\//, location.origin + "/"],
+          [/^https?:\/\/localhost:8089\//, location.origin + "/"]
+        ],
+        publicPath: window.__rufflePublicPath || "/mobile/",
+        allowScriptAccess: true,
+        fontSources: FONT_RENDERER === "embedded" ? ["/mobile/fonts/simhei.ttf", "/mobile/fonts/songti.ttf"] : [],
+        defaultFonts: { sans:["宋体","SimHei"], serif:["宋体","SimHei"], typewriter:["宋体","SimHei"], _sans:["宋体","SimHei"], _serif:["宋体","SimHei"], _typewriter:["宋体","SimHei"] },
+      deviceFontRenderer: FONT_RENDERER, frameRate: FRAME_RATE,
+        preferredRenderer: rendererValue(),
+        socketProxy: [
+          { host: "127.0.0.1", port: 1863, proxyUrl: WS_URL }
+        ],
+        logLevel: DEBUG ? "info" : "error"
+      });
+      if (loadPromise && loadPromise.then) {
+        loadPromise.then(installPanicFilter, installPanicFilter);
+      }
+      if (loadPromise && loadPromise.catch) {
+        loadPromise.catch(function (e) { showError("加载 SWF 失败：" + e); });
+      }
+      readyTimer = setTimeout(function () {
+        loading.classList.remove("show");
+      }, 25000);
+    } catch (e) {
+      showError("启动 Ruffle 失败：" + (e && e.message || e));
+      loading.classList.remove("show");
+    }
+  }
+
+  function launchGame() {
+    if (LOCAL && window.seerLocal && !window.seerLocal.ready) {
+      statusText.textContent = "正在启动单机引擎，请稍候…";
+      dot.className = "wait";
+      window.seerLocal.readyPromise.then(function () {
+        startGame();
+      }).catch(function (e) {
+        showError("单机引擎启动失败：" + (e && e.message || e));
+      });
+      return;
+    }
+    startGame();
+  }
+
+  $("startBtn").addEventListener("click", function () {
+    if (collectCreds()) launchGame();
+  });
+  // 原版登录页由 Client.swf 自己显示；页面不再用自绘账号页拦截登录。
+  // 账号/密码仍保存在隐藏字段里，供 SWF 的 seerMobileCreds() 预填与旧存档沿用。
+  if (PARAMS.get("auto") === "1") {
+    launchGame();
+  } else {
+    setTimeout(function () { if (!started) launchGame(); }, 350);
+  }
+
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  /* 原版新手对话由客户端任务 85（NewNoviceStepOneController + NewNpcDiaDialog）播放；
+     页面只负责对话结束后的九选一面板。 */
+  var STARTERS = [
+    { id: 1, name: "布布种子", game: "赛尔号", type: "草" },
+    { id: 4, name: "小火猴", game: "赛尔号", type: "火" },
+    { id: 7, name: "伊优", game: "赛尔号", type: "水" },
+    { id: 4000001, name: "兔小子", game: "奥拉星", type: "木" },
+    { id: 4000004, name: "吉拉", game: "奥拉星", type: "火" },
+    { id: 4000007, name: "滴滴", game: "奥拉星", type: "水" },
+    { id: 5000001, name: "喵喵", game: "洛克王国", type: "草" },
+    { id: 5000004, name: "火花", game: "洛克王国", type: "火" },
+    { id: 5000007, name: "水蓝蓝", game: "洛克王国", type: "水" }
+  ];
+  var account = new URLSearchParams(location.search).get("account") || "local";
+  var storeKey = "seer_novice_v2_" + account;
+  var saved = null;
+  try { saved = localStorage.getItem(storeKey); } catch (e) {}
+  var picker = document.getElementById("starterPick");
+  var grid = document.getElementById("spGrid");
+  var hint = document.getElementById("spHint");
+  var confirmBtn = document.getElementById("spConfirm");
+  var selected = null, apiReady = false, done = false, busy = false;
+
+  function fallback(p) {
+    var f = document.createElement("div");
+    f.className = "sp-fallback";
+    f.textContent = p.name.slice(0, 1);
+    return f;
+  }
+  function cardFor(p) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sp-item";
+    btn.setAttribute("data-id", String(p.id));
+    var pic = document.createElement("div");
+    pic.className = "sp-pic";
+    if (p.id >= 2000000) {
+      var img = document.createElement("img");
+      img.alt = p.name;
+      img.src = "/aola/pets/" + p.id + ".png";
+      img.onerror = function () { img.remove(); pic.appendChild(fallback(p)); };
+      pic.appendChild(img);
+    } else {
+      pic.appendChild(fallback(p));
+    }
+    var name = document.createElement("div");
+    name.className = "sp-name";
+    name.textContent = p.name;
+    var meta = document.createElement("div");
+    meta.className = "sp-meta";
+    meta.textContent = p.game + " · " + p.type;
+    btn.appendChild(pic); btn.appendChild(name); btn.appendChild(meta);
+    btn.addEventListener("click", function () {
+      if (busy || done) return;
+      selected = p;
+      var all = grid.querySelectorAll(".sp-item");
+      for (var i = 0; i < all.length; i++) all[i].classList.remove("sel");
+      btn.classList.add("sel");
+      confirmBtn.disabled = !apiReady;
+      hint.textContent = "已选择：" + p.name + "（" + p.game + "）";
+    });
+    return btn;
+  }
+  function build() {
+    for (var i = 0; i < STARTERS.length; i++) grid.appendChild(cardFor(STARTERS[i]));
+  }
+  function showPicker() {
+    if (done) return;
+    picker.hidden = false;
+  }
+  function choose(id, silent) {
+    if (busy) return;
+    if (!window.seerLocal || !window.seerLocal.chooseStarter) {
+      if (!silent) hint.textContent = "单机服务尚未就绪，请稍后再试";
+      return;
+    }
+    busy = true;
+    if (!silent) { confirmBtn.disabled = true; hint.textContent = "正在发放初始伙伴……"; }
+    window.seerLocal.chooseStarter(Number(id)).then(function (r) {
+      busy = false;
+      if (r && r.ok) {
+        try { localStorage.setItem(storeKey, String(id)); } catch (e) {}
+        done = true;
+        if (silent) { picker.hidden = true; return; }
+        hint.textContent = "伙伴们已经就位，正在前往克洛斯星……";
+        setTimeout(function () { location.reload(); }, 2200);
+      } else {
+        confirmBtn.disabled = false;
+        if (silent) { showPicker(); } else { hint.textContent = "发放失败：" + (r && r.error || "未知错误"); }
+      }
+    }).catch(function (e) {
+      busy = false;
+      confirmBtn.disabled = false;
+      if (silent) { showPicker(); } else { hint.textContent = "发放失败：" + (e && e.message || e); }
+    });
+  }
+  function poll() {
+    if (done) return;
+    if (!window.seerLocal || !window.seerLocal.getStarterState) {
+      setTimeout(poll, 1500);
+      return;
+    }
+    window.seerLocal.getStarterState().then(function (s) {
+      if (!s || !s.ready) { setTimeout(poll, 2000); return; }
+      apiReady = true;
+      /* 服务端在发放时已经把背包/首发/地图全部落库；重开时只认存档，
+         不再重复发 SelectStarter，避免登录过程中插包导致真机竞态。 */
+      if (saved) { done = true; picker.hidden = true; return; }
+      if (s.cinematicDone) { showPicker(); return; }
+      /* 还在播放原版茜茜对话，等任务 85 完成 */
+      setTimeout(poll, 2000);
+    }).catch(function () { setTimeout(poll, 2000); });
+  }
+  confirmBtn.addEventListener("click", function () {
+    if (!selected) { hint.textContent = "请先选择一只"; return; }
+    choose(selected.id, false);
+  });
+  build();
+  setTimeout(poll, 2500);
+})();
+</script>
+<script>
+/* 安卓音频挂起修复（Ruffle issue #6800 同类）：来电/通知/切后台后 WebView 的
+   AudioContext 会变成 suspended，Ruffle 的流式声音同步会把动画时间轴挂起——
+   表现为画面完全定格 + 音乐消失，且页面 JS 仍活着（看门狗抓不到）。
+   这里在任意交互、回到前台和每 4 秒自检时强制 resume 音频上下文。 */
+(function () {
+  function resumeAudio() {
+    try {
+      var p = window.__seerPlayer;
+      if (!p || !p.audio_context) return;
+      var ac = p.audio_context();
+      if (ac && ac.state === "suspended") {
+        try { ac.resume(); } catch (e1) {}
+        try { if (window.console && console.log) console.log("[seer] audio context resumed"); } catch (e2) {}
+      }
+    } catch (e) {}
+  }
+  document.addEventListener("pointerdown", resumeAudio, true);
+  document.addEventListener("touchstart", resumeAudio, true);
+  document.addEventListener("keydown", resumeAudio, true);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) resumeAudio();
+  });
+  window.addEventListener("focus", resumeAudio);
+  setInterval(resumeAudio, 4000);
+})();
+</script>
+<script>
+/* 渲染卡死自动恢复：安卓 WebView 的 WebGL/合成器偶尔会挂死——
+   主线程还在，但从此不再出帧（画面定格、音乐停）。若 20 秒没有任何一帧
+   且页面在前台，主动 reload 一次，把"永久卡死"变成"自动重进"。
+   地图/战斗的同步工作不会超过 20 秒，正常游玩不会误触发。 */
+(function () {
+  var lastFrame = Date.now();
+  function tick() { lastFrame = Date.now(); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+  setInterval(function () {
+    if (document.hidden) { lastFrame = Date.now(); return; }
+    if (Date.now() - lastFrame > 20000) {
+      try { console.log("[seer] render stalled >20s, reloading"); } catch (e) {}
+      location.reload();
+    }
+  }, 4000);
+})();
+</script>
+</body>
+</html>
