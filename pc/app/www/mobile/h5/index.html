@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#050b14">
+<link rel="icon" href="data:,">
+<title>赛洛奥号 · 新客户端</title>
+<link rel="stylesheet" href="/mobile/h5/h5.css">
+</head>
+<body>
+<div id="app">
+
+  <div id="boot">
+    <div class="boot-card">
+      <div class="boot-logo">赛洛奥号</div>
+      <div class="boot-sub">新客户端 · 直连原版协议</div>
+      <div id="statusRow"><span id="statusDot"></span><span id="statusText">正在启动单机引擎…</span></div>
+      <div class="boot-tip">首次启动约 10~30 秒，请稍候</div>
+    </div>
+  </div>
+
+  <section id="login" class="screen" hidden>
+    <div class="login-bg"></div>
+    <div class="login-card">
+      <div class="login-logo">赛洛奥号</div>
+      <div class="login-sub">新客户端 · 与经典版共用同一份存档</div>
+      <label class="field">米米号
+        <input id="acct" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="username">
+      </label>
+      <label class="field">密码
+        <input id="pwd" type="password" maxlength="20" autocomplete="current-password">
+      </label>
+      <label class="field">昵称（新角色）
+        <input id="nick" maxlength="5" placeholder="创建角色时使用">
+      </label>
+      <button id="loginBtn" class="primary" type="button">进 入 游 戏</button>
+      <div id="loginMsg" class="login-msg"></div>
+      <div class="login-links">
+        <button id="classicBtn" class="link" type="button">切换到经典版</button>
+        <button id="newAcctBtn" class="link" type="button">换一个账号</button>
+      </div>
+      <div class="login-note">本作品免费开源 · 作者 QQ 1196350641 · 请勿倒卖</div>
+    </div>
+  </section>
+
+  <section id="map" class="screen" hidden>
+    <header class="topbar">
+      <div class="brand">赛洛奥号</div>
+      <div class="stats">
+        <span id="hudNick">-</span>
+        <span class="dot">·</span>
+        <span id="hudCoins">赛尔豆 0</span>
+        <span class="dot">·</span>
+        <span id="hudEnergy">能源 0</span>
+        <span class="dot">·</span>
+        <span id="hudMap">地图 1</span>
+      </div>
+      <div class="top-actions">
+        <button id="bagBtn" class="chip" type="button">精灵包</button>
+        <button id="saveBtn" class="chip" type="button">保存</button>
+        <button id="classicBtn2" class="chip dim" type="button">经典版</button>
+      </div>
+    </header>
+    <div id="scene">
+      <div class="stars s1"></div>
+      <div class="stars s2"></div>
+      <div class="planet"></div>
+      <div class="ground"></div>
+      <div id="playerAvatar">
+        <div class="avatar-face" id="avatarFace">赛</div>
+        <div class="avatar-name" id="avatarName">-</div>
+      </div>
+      <div id="ogres"></div>
+      <div id="sceneHint">点击地面移动 · 点击右侧精灵进入战斗</div>
+    </div>
+    <footer class="bottombar">
+      <button id="bagBtn2" class="big" type="button">精灵包</button>
+      <button id="cureBtn" class="big" type="button">全体治疗</button>
+      <button id="saveBtn2" class="big" type="button">保存进度</button>
+    </footer>
+  </section>
+
+  <div id="bagModal" class="modal" hidden>
+    <div class="modal-card bag-card">
+      <div class="modal-head">
+        <div class="modal-title">精灵包</div>
+        <button id="bagClose" class="close" type="button">×</button>
+      </div>
+      <div id="bagGrid" class="bag-grid"></div>
+      <div class="modal-foot">
+        <span id="bagHint" class="hint">点“设为首发”切换出战精灵</span>
+        <button id="bagCure" class="small" type="button">全体治疗</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="battleModal" class="modal battle-modal" hidden>
+    <div class="battle-scene">
+      <div class="battle-sky"></div>
+      <div class="battle-ground"></div>
+
+      <div class="fighter enemy-fighter">
+        <div class="fighter-card" id="enemyCard">
+          <div class="fighter-face" id="enemyFace">?</div>
+          <div class="fighter-meta">
+            <div class="fighter-name" id="enemyName">野生精灵</div>
+            <div class="fighter-lv" id="enemyLv">Lv.?</div>
+            <div class="hpbar"><div class="hpfill" id="enemyHpFill"></div></div>
+            <div class="hptext" id="enemyHpText">--/--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fighter player-fighter">
+        <div class="fighter-card" id="playerCard">
+          <div class="fighter-face" id="playerFace">?</div>
+          <div class="fighter-meta">
+            <div class="fighter-name" id="playerPetName">我的精灵</div>
+            <div class="fighter-lv" id="playerPetLv">Lv.?</div>
+            <div class="hpbar"><div class="hpfill" id="playerHpFill"></div></div>
+            <div class="hptext" id="playerHpText">--/--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="battle-log" id="battleLog"></div>
+
+      <div class="battle-bottom">
+        <div id="battleStatus" class="battle-status">准备中…</div>
+        <div id="skillBar" class="skillbar"></div>
+        <div class="battle-actions">
+          <button id="autoBtn" class="small" type="button">自动战斗</button>
+          <button id="escapeBtn" class="small dim" type="button">逃跑</button>
+          <button id="battleBack" class="small primary" type="button" hidden>返回地图</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+  <div id="errbar" hidden><span id="errtext"></span></div>
+</div>
+
+<script src="/mobile/local-server-shim.js"></script>
+<script src="/mobile/h5/h5.js"></script>
+</body>
+</html>
