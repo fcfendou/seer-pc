@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>赛洛奥号 · 电脑单机版 · 作者QQ1196350641 · 游戏免费 禁倒卖 请勿付费购买</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07101c; color: #e8f2ff;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+  .boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px; text-align: center; padding: 24px;
+    font-size: 18px; letter-spacing: 3px; color: #9fc6ec; }
+  .fb { display: flex; flex-direction: column; gap: 8px; font-size: 14px; letter-spacing: 1px; }
+  .fb div { font-size: 12px; color: #6f8dab; letter-spacing: 0; }
+  .fb a { color: #8fc8f2; }
+</style>
+</head>
+<body>
+<div class="boot">
+  <div>正在进入游戏…</div>
+  <div id="fb" class="fb" hidden>
+    <div>如果一直停在这里：</div>
+    <a id="fbClassic" href="#">重试经典版（原版 UI）</a>
+    <a id="fbH5" href="#">新客户端（备用）</a>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var id = null;
+  try { id = localStorage.getItem("seer_cap_account"); } catch (e) {}
+  if (!id || !/^\d{9,10}$/.test(id)) {
+    id = String(100000000 + Math.floor(Math.random() * 1900000000));
+    try { localStorage.setItem("seer_cap_account", id); } catch (e) {}
+  }
+  // 默认回到原版客户端：原版 SWF 的登录后 UI/战斗/背包，不再用新客户端的手绘界面。
+  // 显式 index.html，避免 Capacitor 资源加载器对目录路径不回退。
+  var classic = "/mobile/index.html?app=1&local=1&auto=1&account=" + encodeURIComponent(id);
+  var h5 = "/mobile/h5/index.html?local=1&app=1&account=" + encodeURIComponent(id);
+  try {
+    document.getElementById("fbClassic").href = classic;
+    document.getElementById("fbH5").href = h5;
+    setTimeout(function () { document.getElementById("fb").hidden = false; }, 8000);
+  } catch (e2) {}
+  location.replace(classic);
+})();
+</script>
+</body>
+</html>

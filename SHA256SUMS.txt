@@ -1,0 +1,2 @@
+287e441a0225740b9b789d985dbccdd0ac209ae038e7d76136c6ccafe2a1f952  *SeerClassic-PC.exe
+9948b3bda268ba2990bea020a83ebb9902486a5a212184ded9af6513fb75dd8e  *SeerClassic-PC.zip

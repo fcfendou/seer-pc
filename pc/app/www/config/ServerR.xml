@@ -1,0 +1,121 @@
+<!--公网-->
+<config>
+	<newsversion>40</newsversion>
+	<regversion>20090910</regversion>
+	<dailyTask>2</dailyTask>
+	<superNoNo>1</superNoNo>
+	<uiversion>20090910</uiversion>
+	<fightVersion>20090910</fightVersion>
+	<ipConfig>
+		<http url="http://127.0.0.1:8089/ip.txt"/>
+		<!--http url="http://login.51seer.com/ip.txt"/-->
+		
+		<Email ip="127.0.0.1" port="1863"/>
+		<DirSer ip="127.0.0.1" port="1863"/>
+		<Visitor ip="127.0.0.1" port="1863"/>
+		<!-- 拉服务器列表、创建人物形象-->
+		<SubServer ip="127.0.0.1" port="1863"/>
+		<!-- 注册服务器 -->
+		<RegistSer ip="127.0.0.1" port="1863"/>
+	</ipConfig>
+	<ServerList max="300">
+		<list name="天马星"/>
+		<list name="作者QQ1196350641"/>
+		<list name="游戏免费"/>
+		<list name="禁倒卖"/>
+		<list name="请勿付费购买"/>
+		<list name="天龙星"/>
+		<list name="仙女星"/>
+		<list name="白鸟星"/>
+		<list name="凤凰星"/>
+		<list name="大熊星"/>
+		<list name="天狼星"/>
+		<list name="水蛇星"/>
+		<list name="白羊星"/>
+		<list name="金牛星"/>
+		<list name="双子星"/>
+		<list name="巨蟹星"/>
+		<list name="狮子星"/>
+		<list name="天鹰星"/>
+		<list name="天秤星"/>
+		<list name="天蝎星"/>
+		<list name="射手星"/>
+		<list name="山羊星"/>
+		<list name="水瓶星"/>
+		<list name="双鱼星"/>
+	</ServerList>
+	<!-- <Res url="http://10.1.1.4/resource/" />-->
+	<Res url="resource/" />
+	<Npc url="resource/npc/" />
+	<AppModule url="module_v58/com/robot/module/app/" />
+	<TaskModule url="module/com/robot/module/task/" />
+	<BookModule url="module/com/robot/module/book/" />
+	<GameModule url="module/com/robot/module/game/" />
+	<HelpModule url="module/com/robot/module/help/" />
+	<TaskItemIconURL url="resource/item/task/icon/" />
+	<MailTemplateURL url="resource/mail/" />
+	<ClothLight url="resource/eff/clothLight/" />
+	<Transform url="resource/transform/movie/" />
+</config>
+****
+<!--
+	定期更新内容：
+	包括：Loading文字
+-->
+<root>
+	<!-- loading文字 -->
+	<loading>
+		<list str = "卡兰星系突现黑色漩涡！"/>
+		<list str = "异次元也有文明世界？"/>
+		<list str = "荒漠窑洞，危机重重！"/>
+		<list str = "超能护体，时空穿梭！"/>
+		<list str = "特制胶囊网罗时空精灵！"/>
+		<list str = "能量！第三封印的奥秘！"/>
+		<list str = "异世界偶遇原生态精灵！"/>
+		<list str = "窑洞深处的潜伏者！"/>
+	</loading>
+	<!-- 咚咚说话 $号代表换行-->
+	<blue>
+		<list str = "你给…说…说，黑色旋涡…是多么的恐怖呀！哎，整个赛…赛洛奥号都会…被它吸进去的！"/>
+		<list str = "船长这回…派…派我去旋涡…的尽头探索，找…找找原因，其…其实我有些…害怕，"/>
+		<list str = "谁…谁知道那儿有什么凶猛的精灵…等…等着我？这一去简直…是羊…入虎口！"/>
+		<list str = "哎！希望不要出…什么…乱子，我多带…一…一些精灵…胶囊吧！"/>
+	</blue>
+	<!-- 叮叮说话 $号代表换行-->
+	<green>
+		<list str = "相信你也看到了，赛洛奥号目前已经陷入了黑色旋涡，倘若不立即采取措施……或许……"/>
+		<list str = "为了赛洛奥号，我决定去旋涡尽头看个究竟！这样才能找出原因，拯救赛洛奥号！"/>
+		<list str = "不过，旋涡的尽头究竟会有什么呢？要是能遇到一些神奇的精灵多好！"/>
+		<list str = "我可为此特意准备了一堆精灵胶囊呢！"/>
+	</green>
+	<!-- 两兄弟头顶冒泡 -->
+	<brother>
+		<list str = "这个黑色旋涡的尽头会是什么呢？我可不怕危险，真想去看看！"/>
+		<list str = "船长…派…我去黑…黑色旋涡，哎！这次…次…可是凶多…吉…吉少了，希望…不要…出什么事！"/>
+	</brother>
+	<!-- 地图滚动文字 -->
+	<map>
+		<list str = "◎ 宇宙中的黑色漩涡"/>
+		<list str = "◎ 塔克星荒漠窑洞"/>
+		<list str = "◎ 时空精灵胶囊"/>
+		<list str = "◎ 异世界的精灵"/>
+		<list str = "◎ 谱尼能量封印"/>
+	</map>
+	<!-- 纽斯冒泡内容 -->
+	<news>
+		<list str = "重大新闻：遇漩涡赛洛奥号陷围困，跨时空异世界寻根源！"/>
+		<list str = "最新报道：塔克星荒漠窑洞被发掘！"/>
+		<list str = "最新报道：超能力驾驭时空穿梭机！"/>
+		<list str = "最新报道：火星港秘制强力胶囊，异时空精灵手到擒来！"/>
+		<list str = "精灵快讯：异世界偶遇原生态精灵！"/>
+		<list str = "精灵快讯：谱尼第三封印“能量”迸发！"/>
+		<list str = "精灵快讯：窑洞深处暗藏潜伏者！"/>
+	</news>
+	<!-- 纽斯换地图功能 -->
+	<newsChangeMap>
+		<list id = "5"/>
+		<list id = "325"/>
+		<list id = "103"/>
+		<list id = "325"/>
+	</newsChangeMap>
+</root>

@@ -1,0 +1,10 @@
+# build artifacts / temp
+/dist/
+/tools/seer_payload.zip
+/tools/*.exe
+__pycache__/
+*.pyc
+*.pyo
+.pkg-version
+# runtime user data
+pc/profile/
