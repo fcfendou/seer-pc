@@ -103,7 +103,7 @@
   var starterPending = {};
   var DEBUG_PAGE = /(?:[?&])debug=1(?:&|$)/.test(location.search);
   try {
-    worker = new Worker("/mobile/server/worker.js?v=69" + (DEBUG_PAGE ? "&debug=1" : ""));
+    worker = new Worker("/mobile/server/worker.js?v=70" + (DEBUG_PAGE ? "&debug=1" : ""));
   } catch (e) {
     Local.error = String(e);
     status("单机引擎无法启动：" + e, false);

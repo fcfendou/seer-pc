@@ -23811,7 +23811,7 @@ ${prefix}}`;
     proto.fuseTimes = 0;
     proto.hasNono = player.hasNono || false;
     proto.superNono = player.superNono || false;
-    proto.nonoState = player.hasNono ? player.nonoFlag || 0 : 4294967295;
+    proto.nonoState = player.hasNono ? (Number(player.nonoState) || 0) : 4294967295;
     proto.nonoColor = player.nonoColor || 0;
     proto.nonoNick = player.nonoNick || "NoNo";
     proto.badge = player.badge || 0;
@@ -46502,6 +46502,13 @@ ${prefix}}`;
             excludeUserId: this.UserID
           });
           Logger.Debug(`[MapManager] enter map refresh player list: mapId=${mapId}, refreshed=${refreshed}`);
+          try {
+            if (this.Player.NoNoManager && this.Player.NoNoManager.SyncFollowStateOnMapEnter) {
+              await this.Player.NoNoManager.SyncFollowStateOnMapEnter();
+            }
+          } catch (nonoSyncErr) {
+            Logger.Warn(`[MapManager] 同步NoNo跟随状态失败: ${nonoSyncErr}`);
+          }
           Logger.Info("[MapManager] ===== enter map done =====");
         }
         async HandleLeaveMap() {
@@ -50501,6 +50508,10 @@ ${prefix}}`;
             const { SptSystem: SptSystem2 } = await Promise.resolve().then(() => (init_SptSystem(), SptSystem_exports));
             const defaultSkills = SptSystem2.GetDefaultSkills(newPet.petId, level);
             newPet.skillArray = defaultSkills.slice(0, 4).map((skill) => skill.id).filter(IsClientSkillId);
+            if ([1, 4, 7].includes(Number(newPet.petId)) && newPet.skillArray.length < 4) {
+              const earlyStarter = SptSystem2.GetLearnableMoves(newPet.petId).slice(0, 4).map((skill) => skill.id).filter(IsClientSkillId);
+              if (earlyStarter.length >= 4) newPet.skillArray = earlyStarter;
+            }
             if (newPet.skillArray.length === 0) newPet.skillArray = [10001];
             Logger.Debug(`[PetManager] \u8BBE\u7F6E\u6280\u80FD: ${newPet.skillArray.join(",")}`);
             if (bagSpace <= 0) {
@@ -50772,6 +50783,21 @@ ${prefix}}`;
               if (finalSkills.length !== pet.skillArray.length) {
                 pet.skillArray = finalSkills;
                 changed = true;
+              }
+              if ([1, 2, 3, 4, 5, 6, 7, 8, 9].includes(pid) && pet.skillArray.length < 4) {
+                let starterSkills = [];
+                try {
+                  const learned = SptSystem.GetDefaultSkills(pid, pet.level);
+                  starterSkills = (Array.isArray(learned) ? learned : []).slice(0, 4).map((s) => s.id).filter(IsClientSkillId);
+                } catch (eStarter) {}
+                if (starterSkills.length < 4) {
+                  starterSkills = SptSystem.GetLearnableMoves(pid).slice(0, 4).map((s) => s.id).filter(IsClientSkillId);
+                }
+                if (starterSkills.length >= 4) {
+                  pet.skillArray = starterSkills;
+                  changed = true;
+                  Logger.Info(`[PetManager] 三主宠补全4技能: petId=${pid}, level=${pet.level}, skills=${starterSkills.join(",")}`);
+                }
               }
               // 按等级校正形态：100 级布布种子等基础形态会沿进化链走到终阶
               if (this.ApplyEvolutionByLevel(pet)) {
@@ -51165,7 +51191,12 @@ ${prefix}}`;
               await this.Player.SendPacket(new PacketEmpty(CommandID.PET_SKILL_SWICTH).setResult(5001));
               return;
             }
-            const oldSkillIndex = pet.skillArray.indexOf(oldSkillId);
+            let oldSkillIndex = oldSkillId > 0 ? pet.skillArray.indexOf(oldSkillId) : -1;
+            let fillEmptySlot = false;
+            if (oldSkillIndex === -1 && Number(oldSkillId) === 0 && Array.isArray(pet.skillArray) && pet.skillArray.length < 4) {
+              oldSkillIndex = pet.skillArray.length;
+              fillEmptySlot = true;
+            }
             if (oldSkillIndex === -1) {
               Logger.Warn(
                 `[PetManager] \u65E7\u6280\u80FD\u4E0D\u5B58\u5728: UserID=${this.UserID}, OldSkillId=${oldSkillId}, SkillArray=[${pet.skillArray.join(",")}]`
@@ -51206,7 +51237,11 @@ ${prefix}}`;
               await this.Player.SendPacket(new PacketEmpty(CommandID.PET_SKILL_SWICTH).setResult(5001));
               return;
             }
-            pet.skillArray[oldSkillIndex] = newSkillId;
+            if (fillEmptySlot || oldSkillIndex >= pet.skillArray.length) {
+              pet.skillArray.push(newSkillId);
+            } else {
+              pet.skillArray[oldSkillIndex] = newSkillId;
+            }
             pet.skillArray = [...pet.skillArray];
             Logger.Info(
               `[PetManager] \u7CBE\u7075\u6280\u80FD\u66FF\u6362\u6210\u529F: UserID=${this.UserID}, PetId=${pet.petId}, Index=${oldSkillIndex}, OldSkill=${oldSkillId}, NewSkill=${newSkillId}`
@@ -52207,6 +52242,28 @@ ${prefix}}`;
           const playerData = this.Player.Data;
           Logger.Debug(`[NoNoManager] \u767B\u5F55\u5B8C\u6210: UserID=${this.UserID}, hasNono=${playerData.hasNono}, nonoState=${playerData.nonoState}, nonoFlag=${playerData.nonoFlag}`);
         }
+        /** 切图/进房间后按 nonoState 同步跟随状态（state bit1=跟随） */
+        async SyncFollowStateOnMapEnter() {
+          try {
+            const playerData = this.Player.Data;
+            if (!playerData || !playerData.hasNono) return;
+            if (((Number(playerData.nonoState) || 0) & 2) === 0) return;
+            const superStage = playerData.superNono ? playerData.nonoSuperLevel || 1 : 0;
+            const followPacket = new PacketNoNoFollowOrHoom(
+              this.UserID,
+              superStage,
+              1,
+              true,
+              playerData.nonoNick || "NoNo",
+              playerData.nonoColor || 16777215,
+              playerData.nonoPower || 1e4
+            );
+            await this.Player.SendPacket(followPacket);
+            Logger.Debug(`[NoNoManager] 切图后同步NoNo跟随: UserID=${this.UserID}, nonoState=${playerData.nonoState}`);
+          } catch (e) {
+            Logger.Warn(`[NoNoManager] 切图后同步NoNo失败: ${e}`);
+          }
+        }
         /**
          * 处理获取 NoNo 信息（官方格式）
          */
@@ -52352,6 +52409,7 @@ ${prefix}}`;
             playerData.nonoState = 1;
           }
           Logger.Debug(`[NoNoManager] NoNo\u72B6\u6001\u53D8\u66F4: UserID=${this.UserID}, ${oldState} \u2192 ${playerData.nonoState} (${isFollow ? "\u8DDF\u968F" : "\u56DE\u5BB6"}), \u5C06\u81EA\u52A8\u4FDD\u5B58\u5230\u6570\u636E\u5E93`);
+          try { await DatabaseHelper.Instance.SavePlayerData(playerData); } catch (e) {}
           let packet;
           if (isFollow) {
             const superStage = playerData.superNono ? playerData.nonoSuperLevel || 1 : 0;
@@ -52391,7 +52449,7 @@ ${prefix}}`;
           const playerData = this.Player.Data;
           if (playerData.hasNono) {
             await this.Player.SendPacket(new PacketNoNoOpen(0));
-            Logger.Warn(`[NoNoManager] \u5F00\u542FNoNo\u5931\u8D25: \u5DF2\u7ECF\u62E5\u6709NoNo, UserID=${this.UserID}`);
+            Logger.Warn(`[NoNoManager] 开启NoNo失败: 已经拥有NoNo, UserID=${this.UserID}`);
             return;
           }
           const now = Math.floor(Date.now() / 1e3);
@@ -52399,7 +52457,7 @@ ${prefix}}`;
           playerData.nonoNick = "NoNo";
           playerData.nonoColor = 16777215;
           playerData.nonoFlag = 1;
-          playerData.nonoState = 3;
+          playerData.nonoState = 1;
           playerData.nonoPower = 1e4;
           playerData.nonoMate = 1e4;
           playerData.nonoIq = 0;
@@ -52410,27 +52468,10 @@ ${prefix}}`;
           playerData.nonoSuperEnergy = 0;
           playerData.nonoSuperLevel = 0;
           playerData.nonoSuperStage = 0;
-          this._isFollowing = true;
+          this._isFollowing = false;
           await this.Player.SendPacket(new PacketNoNoOpen(1));
-          const superStage = 0;
-          const followPacket = new PacketNoNoFollowOrHoom(
-            this.UserID,
-            superStage,
-            1,
-            // state: 1=跟随
-            true,
-            playerData.nonoNick,
-            playerData.nonoColor,
-            playerData.nonoPower
-          );
-          const mapId = OnlineTracker.Instance.GetPlayerMap(this.UserID);
-          if (mapId > 0) {
-            const sentCount = await BroadcastService.Instance.BroadcastToMap(mapId, followPacket);
-            Logger.Info(`[NoNoManager] \u5F00\u542FNoNo\u6210\u529F\u5E76\u81EA\u52A8\u53EC\u5524: UserID=${this.UserID}, nick=${playerData.nonoNick}, \u5E7F\u64AD\u5230\u5730\u56FE ${mapId}: ${sentCount} \u4E2A\u73A9\u5BB6`);
-          } else {
-            await this.Player.SendPacket(followPacket);
-            Logger.Info(`[NoNoManager] \u5F00\u542FNoNo\u6210\u529F\u5E76\u81EA\u52A8\u53EC\u5524: UserID=${this.UserID}, nick=${playerData.nonoNick}`);
-          }
+          try { await DatabaseHelper.Instance.SavePlayerData(playerData); } catch (e) {}
+          Logger.Info(`[NoNoManager] 开启NoNo成功: UserID=${this.UserID}, nick=${playerData.nonoNick}, 已放入基地(state=1)`);
         }
         /**
          * 处理修改NoNo昵称
@@ -61111,7 +61152,32 @@ ${prefix}}`;
          * 处理使用技能
          * CMD 2405: USE_SKILL
          */
+                /** 战斗异常时强制收尾，避免客户端停在战斗界面 */
+        async AbortBattleOnError(reasonText) {
+          try { Logger.Error(`[BattleManager] 战斗异常中止: UserID=${this.UserID}, ${reasonText}`); } catch (e) {}
+          try {
+            if (this._currentBattle) await this.SendFightOverPacket(this.Player, 4, 0);
+          } catch (e2) {}
+          try { this.CleanupBattle(); } catch (e3) {}
+        }
         async HandleUseSkill(skillId) {
+          try {
+            await this._HandleUseSkill(skillId);
+          } catch (err) {
+            Logger.Error(`[BattleManager] HandleUseSkill failed: UserID=${this.UserID}, SkillId=${skillId}`, err);
+            await this.AbortBattleOnError("UseSkill");
+          }
+        }
+        async HandleFightOver(winnerId, reason) {
+          try {
+            await this._HandleFightOver(winnerId, reason);
+          } catch (err) {
+            Logger.Error(`[BattleManager] HandleFightOver failed: UserID=${this.UserID}`, err);
+            try { await this.SendFightOverPacket(this.Player, 4, 0); } catch (e2) {}
+            try { this.CleanupBattle(); } catch (e3) {}
+          }
+        }
+async _HandleUseSkill(skillId) {
           await this.Player.SendPacket(new PacketEmpty(CommandID.USE_SKILL));
           if (!this._currentBattle || this._currentBattle.isOver) {
             Logger.Warn(`[BattleManager] \u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u6218\u6597: UserID=${this.UserID}`);
@@ -61373,7 +61439,7 @@ ${prefix}}`;
         /**
          * 处理战斗结束
          */
-        async HandleFightOver(winnerId, reason) {
+        async _HandleFightOver(winnerId, reason) {
           if (!this._currentBattle) return;
           const isPvp = this._currentBattle.isPvp === true;
           if (!isPvp && this._isPetKingBattle) {
@@ -64005,6 +64071,47 @@ ${prefix}}`;
               return;
             }
             await this._playerRepo.IncrementLoginCount(userID);
+            // 修复旧存档没有NoNo/状态异常：统一补发并默认放在基地(state=1，跟随=3)
+            try {
+              let nonoDirty = false;
+              const nowNono = Math.floor(Date.now() / 1e3);
+              if (!player.hasNono) {
+                player.hasNono = true;
+                player.nonoFlag = 1;
+                player.nonoState = 1;
+                player.nonoNick = player.nonoNick || "NoNo";
+                player.nonoColor = player.nonoColor || 16777215;
+                player.nonoPower = Number(player.nonoPower) > 0 ? player.nonoPower : 10000;
+                player.nonoMate = Number(player.nonoMate) > 0 ? player.nonoMate : 10000;
+                player.nonoChargeTime = Number(player.nonoChargeTime) > 0 ? player.nonoChargeTime : 500;
+                player.nonoBirth = player.nonoBirth || nowNono;
+                nonoDirty = true;
+                Logger.Info(`[LoginManager] 补发NoNo: userID=${userID}, state=1(基地)`);
+              } else {
+                if (!player.nonoFlag) { player.nonoFlag = 1; nonoDirty = true; }
+                const nst = Number(player.nonoState) || 0;
+                if (nst !== 1 && nst !== 3) { player.nonoState = 1; nonoDirty = true; }
+                if (!player.nonoNick) { player.nonoNick = "NoNo"; nonoDirty = true; }
+                if (!player.nonoColor) { player.nonoColor = 16777215; nonoDirty = true; }
+                if (!(Number(player.nonoPower) > 0)) { player.nonoPower = 10000; nonoDirty = true; }
+                if (!(Number(player.nonoMate) > 0)) { player.nonoMate = 10000; nonoDirty = true; }
+                if (!(Number(player.nonoChargeTime) > 0)) { player.nonoChargeTime = 500; nonoDirty = true; }
+              }
+              if (nonoDirty) {
+                await this._playerRepo.UpdateNoNoData(userID, {
+                  flag: 1,
+                  state: player.nonoState,
+                  nick: player.nonoNick,
+                  color: player.nonoColor,
+                  power: player.nonoPower,
+                  mate: player.nonoMate,
+                  chargeTime: player.nonoChargeTime,
+                  birth: player.nonoBirth || nowNono
+                });
+              }
+            } catch (nonoErr) {
+              Logger.Warn(`[LoginManager] NoNo迁移失败: userID=${userID} ${nonoErr}`);
+            }
             const forcedLoginMap = Number(process_shim_default.env.SEER_LOGIN_MAP || 0);
             if (forcedLoginMap > 0) {
               if (player.mapID !== forcedLoginMap) {
@@ -66877,8 +66984,13 @@ ${prefix}}`;
         async Handle(session, head, body) {
           const player = session.Player;
           if (!player) return;
-          const req = UseSkillReqProto.fromBuffer(body);
-          await player.BattleManager.HandleUseSkill(req.skillId || 10001);
+          try {
+            const req = UseSkillReqProto.fromBuffer(body);
+            await player.BattleManager.HandleUseSkill(req.skillId || 10001);
+          } catch (err) {
+            Logger.Error(`[UseSkillHandler] Handle failed`, err);
+            if (player.BattleManager && player.BattleManager.AbortBattleOnError) await player.BattleManager.AbortBattleOnError("UseSkillHandler");
+          }
         }
       };
       UseSkillHandler = __decorateClass([
@@ -66932,8 +67044,13 @@ ${prefix}}`;
         async Handle(session, head, body) {
           const player = session.Player;
           if (!player) return;
-          const req = UsePetItemReqProto.fromBuffer(body);
-          await player.BattleManager.HandleUsePetItem(req.catchTime, req.itemId);
+          try {
+            const req = UsePetItemReqProto.fromBuffer(body);
+            await player.BattleManager.HandleUsePetItem(req.catchTime, req.itemId);
+          } catch (err) {
+            Logger.Error(`[UsePetItemHandler] Handle failed`, err);
+            if (player.BattleManager && player.BattleManager.AbortBattleOnError) await player.BattleManager.AbortBattleOnError("UsePetItemHandler");
+          }
         }
       };
       UsePetItemHandler = __decorateClass([
@@ -66982,8 +67099,13 @@ ${prefix}}`;
         async Handle(session, head, body) {
           const player = session.Player;
           if (!player) return;
-          const req = ChangePetReqProto.fromBuffer(body);
-          await player.BattleManager.HandleChangePet(req.catchTime);
+          try {
+            const req = ChangePetReqProto.fromBuffer(body);
+            await player.BattleManager.HandleChangePet(req.catchTime);
+          } catch (err) {
+            Logger.Error(`[ChangePetHandler] Handle failed`, err);
+            if (player.BattleManager && player.BattleManager.AbortBattleOnError) await player.BattleManager.AbortBattleOnError("ChangePetHandler");
+          }
         }
       };
       ChangePetHandler = __decorateClass([
@@ -67084,9 +67206,14 @@ ${prefix}}`;
         async Handle(session, head, body) {
           const player = session.Player;
           if (!player) return;
-          const req = CatchMonsterReqProto.fromBuffer(body);
-          const capsuleID = req.itemId > 0 ? req.itemId : 300001;
-          await player.BattleManager.HandleCatchMonster(capsuleID);
+          try {
+            const req = CatchMonsterReqProto.fromBuffer(body);
+            const capsuleID = req.itemId > 0 ? req.itemId : 300001;
+            await player.BattleManager.HandleCatchMonster(capsuleID);
+          } catch (err) {
+            Logger.Error(`[CatchMonsterHandler] Handle failed`, err);
+            if (player.BattleManager && player.BattleManager.AbortBattleOnError) await player.BattleManager.AbortBattleOnError("CatchMonsterHandler");
+          }
         }
       };
       CatchMonsterHandler = __decorateClass([
@@ -67107,7 +67234,12 @@ ${prefix}}`;
         async Handle(session, head, body) {
           const player = session.Player;
           if (!player) return;
-          await player.BattleManager.HandleEscapeFight();
+          try {
+            await player.BattleManager.HandleEscapeFight();
+          } catch (err) {
+            Logger.Error(`[EscapeFightHandler] Handle failed`, err);
+            if (player.BattleManager && player.BattleManager.AbortBattleOnError) await player.BattleManager.AbortBattleOnError("EscapeFightHandler");
+          }
         }
       };
       EscapeFightHandler = __decorateClass([
@@ -73041,7 +73173,7 @@ ${prefix}}`;
       "comment": "赛尔号先锋队 · 洛克王国神宠 暴力猿"
     }
   ]
-}`, "config/data/json/default-player.json": '{\n  "description": "\u65B0\u73A9\u5BB6\u9ED8\u8BA4\u914D\u7F6E",\n  "player": {\n    "energy": 100,\n    "coins": 2000,\n    "fightBadge": 0,\n    "allocatableExp": 5000,\n    "mapId": 515,\n    "posX": 300,\n    "posY": 300,\n    "timeToday": 0,\n    "timeLimit": 86400,\n    "loginCnt": 1,\n    "inviter": 0,\n    "vipLevel": 0,\n    "vipValue": 0,\n    "vipStage": 0,\n    "vipEndTime": 0,\n    "teacherId": 0,\n    "studentId": 0,\n    "graduationCount": 0,\n    "petMaxLev": 100,\n    "petAllNum": 0,\n    "monKingWin": 0,\n    "messWin": 0,\n    "curStage": 0,\n    "maxStage": 0,\n    "curFreshStage": 0,\n    "maxFreshStage": 0,\n    "maxArenaWins": 0\n  },\n  "nono": {\n    "hasNono": 0,\n    "superNono": 0,\n    "nonoState": 0,\n    "nonoColor": 16777215,\n    "nonoNick": "",\n    "nonoFlag": 0,\n    "nonoPower": 0,\n    "nonoMate": 0,\n    "nonoIq": 0,\n    "nonoAi": 0,\n    "nonoBirth": 0,\n    "nonoChargeTime": 0,\n    "nonoSuperEnergy": 0,\n    "nonoSuperLevel": 0,\n    "nonoSuperStage": 0\n  }\n}\n', "config/data/json/elements.json": '{\n  "types": [\n    { "id": 1, "name": "\u8349", "nameEn": "GRASS" },\n    { "id": 2, "name": "\u6C34", "nameEn": "WATER" },\n    { "id": 3, "name": "\u706B", "nameEn": "FIRE" },\n    { "id": 4, "name": "\u98DE\u884C", "nameEn": "FLYING" },\n    { "id": 5, "name": "\u7535", "nameEn": "ELECTRIC" },\n    { "id": 6, "name": "\u673A\u68B0", "nameEn": "MACHINE" },\n    { "id": 7, "name": "\u5730\u9762", "nameEn": "GROUND" },\n    { "id": 8, "name": "\u666E\u901A", "nameEn": "NORMAL" },\n    { "id": 9, "name": "\u51B0", "nameEn": "ICE" },\n    { "id": 10, "name": "\u8D85\u80FD", "nameEn": "PSYCHIC" },\n    { "id": 11, "name": "\u6218\u6597", "nameEn": "FIGHTING" },\n    { "id": 12, "name": "\u5149", "nameEn": "LIGHT" },\n    { "id": 13, "name": "\u6697\u5F71", "nameEn": "DARK" },\n    { "id": 14, "name": "\u795E\u79D8", "nameEn": "MYSTERY" },\n    { "id": 15, "name": "\u9F99", "nameEn": "DRAGON" },\n    { "id": 16, "name": "\u5723\u7075", "nameEn": "HOLY" },\n    { "id": 17, "name": "\u6B21\u5143", "nameEn": "DIMENSION" },\n    { "id": 18, "name": "\u8FDC\u53E4", "nameEn": "ANCIENT" },\n    { "id": 19, "name": "\u90AA\u7075", "nameEn": "EVIL" },\n    { "id": 20, "name": "\u81EA\u7136", "nameEn": "NATURE" },\n    { "id": 21, "name": "\u738B", "nameEn": "KING" },\n    { "id": 22, "name": "\u6DF7\u6C8C", "nameEn": "CHAOS" },\n    { "id": 23, "name": "\u795E\u7075", "nameEn": "DIVINE" },\n    { "id": 24, "name": "\u8F6E\u56DE", "nameEn": "CYCLE" },\n    { "id": 25, "name": "\u866B", "nameEn": "BUG" },\n    { "id": 26, "name": "\u865A\u7A7A", "nameEn": "VOID" }\n  ],\n  "effectiveness": {\n    "1": { "2": 2, "7": 2, "12": 2, "3": 0.5, "4": 0.5, "6": 0.5, "16": 0.5, "18": 0.5, "22": 0.5, "23": 0.5 },\n    "2": { "3": 2, "7": 2, "1": 0.5, "16": 0.5, "20": 0.5, "22": 0.5, "23": 0.5 },\n    "3": { "1": 2, "6": 2, "9": 2, "2": 0.5, "16": 0.5, "20": 0.5, "22": 0.5, "23": 0.5 },\n    "4": { "1": 2, "11": 2, "25": 2, "5": 0.5, "6": 0.5, "17": 0.5, "19": 0.5, "20": 0.5, "22": 0.5 },\n    "5": { "2": 2, "4": 2, "13": 2, "17": 2, "22": 2, "26": 2, "1": 0.5, "14": 0.5, "16": 0.5, "20": 0.5, "23": 0.5, "7": 0 },\n    "6": { "9": 2, "11": 2, "18": 2, "19": 2, "23": 2, "2": 0.5, "3": 0.5, "5": 0.5, "17": 0.5 },\n    "7": { "3": 2, "5": 2, "6": 2, "21": 2, "24": 2, "1": 0.5, "10": 0.5, "13": 0.5, "15": 0.5, "16": 0.5, "20": 0.5, "23": 0.5, "25": 0.5, "4": 0 },\n    "9": { "1": 2, "4": 2, "7": 2, "17": 2, "18": 2, "24": 2, "25": 2, "2": 0.5, "3": 0.5, "6": 0.5, "16": 0.5, "22": 0.5, "23": 0.5 },\n    "10": { "11": 2, "14": 2, "20": 2, "6": 0.5, "25": 0.5, "12": 0 },\n    "11": { "6": 2, "9": 2, "15": 2, "16": 2, "10": 0.5, "13": 0.5, "19": 0.5, "21": 0.5 },\n    "12": { "10": 2, "13": 2, "25": 2, "6": 0.5, "9": 0.5, "16": 0.5, "19": 0.5, "20": 0.5, "23": 0.5, "24": 0.5, "26": 0.5, "1": 0 },\n    "13": { "10": 2, "17": 2, "6": 0.5, "9": 0.5, "12": 0.5, "16": 0.5, "19": 0.5, "23": 0.5 },\n    "14": { "5": 2, "16": 2, "20": 2, "21": 2, "23": 2, "24": 2, "7": 0.5, "11": 0.5, "19": 0.5, "22": 0.5, "25": 0.5 },\n    "15": { "9": 2, "16": 2, "19": 2, "1": 0.5, "2": 0.5, "3": 0.5, "5": 0.5, "18": 0.5, "25": 0.5 },\n    "16": { "1": 2, "2": 2, "3": 2, "5": 2, "9": 2, "18": 2, "26": 2, "11": 0.5, "14": 0.5, "15": 0.5, "24": 0.5 },\n    "17": { "4": 2, "6": 2, "10": 2, "19": 2, "20": 2, "25": 2, "26": 2, "9": 0.5, "21": 0.5, "22": 0.5, "23": 0.5, "24": 0.5, "13": 0 },\n    "18": { "1": 2, "4": 2, "14": 2, "15": 2, "26": 2, "6": 0.5, "9": 0.5, "21": 0.5, "24": 0.5 },\n    "19": { "12": 2, "13": 2, "14": 2, "17": 2, "20": 2, "6": 0.5, "9": 0.5, "10": 0.5, "16": 0.5, "21": 0.5, "22": 0.5, "24": 0.5, "23": 0 },\n    "20": { "1": 2, "2": 2, "3": 2, "4": 2, "5": 2, "7": 2, "12": 2, "21": 2, "24": 2, "6": 0.5, "10": 0.5, "11": 0.5, "13": 0.5, "14": 0.5, "17": 0.5, "19": 0.5, "22": 0.5, "26": 0.5 },\n    "21": { "11": 2, "13": 2, "17": 2, "19": 2, "10": 0.5, "20": 0.5, "25": 0.5 },\n    "22": { "4": 2, "9": 2, "14": 2, "17": 2, "19": 2, "20": 2, "23": 2, "5": 0.5, "6": 0.5, "11": 0.5, "24": 0.5, "26": 0 },\n    "23": { "1": 2, "2": 2, "3": 2, "5": 2, "9": 2, "18": 2, "19": 2, "22": 2, "6": 0.5, "11": 0.5, "15": 0.5 },\n    "24": { "12": 2, "13": 2, "16": 2, "17": 2, "19": 2, "22": 2, "9": 0.5, "10": 0.5, "20": 0.5, "26": 0.5 },\n    "25": { "1": 2, "7": 2, "11": 2, "22": 2, "2": 0.5, "3": 0.5, "9": 0.5, "12": 0.5 },\n    "26": { "10": 2, "11": 2, "12": 2, "14": 2, "20": 2, "24": 2, "4": 0.5, "13": 0.5, "16": 0.5, "17": 0.5 }\n  }\n}\n', "config/data/json/gacha_rewards.json": '[\n  {\n    "itemID": 490001,\n    "weight": 1,\n    "name": "\u4E0A\u53E4\u708E\u517D\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 490002,\n    "weight": 1,\n    "name": "\u59CB\u7956\u7075\u517D\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 490003,\n    "weight": 1,\n    "name": "\u5B9D\u8D1D\u9CA4\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 300001,\n    "weight": 5,\n    "name": "\u666E\u901A\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300002,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300003,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300004,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300011,\n    "weight": 5,\n    "name": "\u521D\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300012,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300013,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300014,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300015,\n    "weight": 5,\n    "name": "\u7279\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300016,\n    "weight": 5,\n    "name": "\u521D\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300017,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300018,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300019,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300152,\n    "weight": 5,\n    "name": "\u5F62\u6001\u56FA\u5B9A\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300153,\n    "weight": 5,\n    "name": "\u5F62\u6001\u8FD8\u539F\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300651,\n    "weight": 5,\n    "name": "\u5168\u80FD\u5B66\u4E60\u529B\u6CE8\u5165\u5242",\n    "isGold": false\n  }\n]', "config/data/json/map-ogres.json": `{
+}`, "config/data/json/default-player.json": '{\n  "description": "\u65B0\u73A9\u5BB6\u9ED8\u8BA4\u914D\u7F6E",\n  "player": {\n    "energy": 100,\n    "coins": 2000,\n    "fightBadge": 0,\n    "allocatableExp": 5000,\n    "mapId": 515,\n    "posX": 300,\n    "posY": 300,\n    "timeToday": 0,\n    "timeLimit": 86400,\n    "loginCnt": 1,\n    "inviter": 0,\n    "vipLevel": 0,\n    "vipValue": 0,\n    "vipStage": 0,\n    "vipEndTime": 0,\n    "teacherId": 0,\n    "studentId": 0,\n    "graduationCount": 0,\n    "petMaxLev": 100,\n    "petAllNum": 0,\n    "monKingWin": 0,\n    "messWin": 0,\n    "curStage": 0,\n    "maxStage": 0,\n    "curFreshStage": 0,\n    "maxFreshStage": 0,\n    "maxArenaWins": 0\n  },\n  "nono": {\n    "hasNono": 1,\n    "superNono": 0,\n    "nonoState": 1,\n    "nonoColor": 16777215,\n    "nonoNick": "NoNo",\n    "nonoFlag": 1,\n    "nonoPower": 10000,\n    "nonoMate": 10000,\n    "nonoIq": 0,\n    "nonoAi": 0,\n    "nonoBirth": 0,\n    "nonoChargeTime": 500,\n    "nonoSuperEnergy": 0,\n    "nonoSuperLevel": 0,\n    "nonoSuperStage": 0\n  }\n}\n', "config/data/json/elements.json": '{\n  "types": [\n    { "id": 1, "name": "\u8349", "nameEn": "GRASS" },\n    { "id": 2, "name": "\u6C34", "nameEn": "WATER" },\n    { "id": 3, "name": "\u706B", "nameEn": "FIRE" },\n    { "id": 4, "name": "\u98DE\u884C", "nameEn": "FLYING" },\n    { "id": 5, "name": "\u7535", "nameEn": "ELECTRIC" },\n    { "id": 6, "name": "\u673A\u68B0", "nameEn": "MACHINE" },\n    { "id": 7, "name": "\u5730\u9762", "nameEn": "GROUND" },\n    { "id": 8, "name": "\u666E\u901A", "nameEn": "NORMAL" },\n    { "id": 9, "name": "\u51B0", "nameEn": "ICE" },\n    { "id": 10, "name": "\u8D85\u80FD", "nameEn": "PSYCHIC" },\n    { "id": 11, "name": "\u6218\u6597", "nameEn": "FIGHTING" },\n    { "id": 12, "name": "\u5149", "nameEn": "LIGHT" },\n    { "id": 13, "name": "\u6697\u5F71", "nameEn": "DARK" },\n    { "id": 14, "name": "\u795E\u79D8", "nameEn": "MYSTERY" },\n    { "id": 15, "name": "\u9F99", "nameEn": "DRAGON" },\n    { "id": 16, "name": "\u5723\u7075", "nameEn": "HOLY" },\n    { "id": 17, "name": "\u6B21\u5143", "nameEn": "DIMENSION" },\n    { "id": 18, "name": "\u8FDC\u53E4", "nameEn": "ANCIENT" },\n    { "id": 19, "name": "\u90AA\u7075", "nameEn": "EVIL" },\n    { "id": 20, "name": "\u81EA\u7136", "nameEn": "NATURE" },\n    { "id": 21, "name": "\u738B", "nameEn": "KING" },\n    { "id": 22, "name": "\u6DF7\u6C8C", "nameEn": "CHAOS" },\n    { "id": 23, "name": "\u795E\u7075", "nameEn": "DIVINE" },\n    { "id": 24, "name": "\u8F6E\u56DE", "nameEn": "CYCLE" },\n    { "id": 25, "name": "\u866B", "nameEn": "BUG" },\n    { "id": 26, "name": "\u865A\u7A7A", "nameEn": "VOID" }\n  ],\n  "effectiveness": {\n    "1": { "2": 2, "7": 2, "12": 2, "3": 0.5, "4": 0.5, "6": 0.5, "16": 0.5, "18": 0.5, "22": 0.5, "23": 0.5 },\n    "2": { "3": 2, "7": 2, "1": 0.5, "16": 0.5, "20": 0.5, "22": 0.5, "23": 0.5 },\n    "3": { "1": 2, "6": 2, "9": 2, "2": 0.5, "16": 0.5, "20": 0.5, "22": 0.5, "23": 0.5 },\n    "4": { "1": 2, "11": 2, "25": 2, "5": 0.5, "6": 0.5, "17": 0.5, "19": 0.5, "20": 0.5, "22": 0.5 },\n    "5": { "2": 2, "4": 2, "13": 2, "17": 2, "22": 2, "26": 2, "1": 0.5, "14": 0.5, "16": 0.5, "20": 0.5, "23": 0.5, "7": 0 },\n    "6": { "9": 2, "11": 2, "18": 2, "19": 2, "23": 2, "2": 0.5, "3": 0.5, "5": 0.5, "17": 0.5 },\n    "7": { "3": 2, "5": 2, "6": 2, "21": 2, "24": 2, "1": 0.5, "10": 0.5, "13": 0.5, "15": 0.5, "16": 0.5, "20": 0.5, "23": 0.5, "25": 0.5, "4": 0 },\n    "9": { "1": 2, "4": 2, "7": 2, "17": 2, "18": 2, "24": 2, "25": 2, "2": 0.5, "3": 0.5, "6": 0.5, "16": 0.5, "22": 0.5, "23": 0.5 },\n    "10": { "11": 2, "14": 2, "20": 2, "6": 0.5, "25": 0.5, "12": 0 },\n    "11": { "6": 2, "9": 2, "15": 2, "16": 2, "10": 0.5, "13": 0.5, "19": 0.5, "21": 0.5 },\n    "12": { "10": 2, "13": 2, "25": 2, "6": 0.5, "9": 0.5, "16": 0.5, "19": 0.5, "20": 0.5, "23": 0.5, "24": 0.5, "26": 0.5, "1": 0 },\n    "13": { "10": 2, "17": 2, "6": 0.5, "9": 0.5, "12": 0.5, "16": 0.5, "19": 0.5, "23": 0.5 },\n    "14": { "5": 2, "16": 2, "20": 2, "21": 2, "23": 2, "24": 2, "7": 0.5, "11": 0.5, "19": 0.5, "22": 0.5, "25": 0.5 },\n    "15": { "9": 2, "16": 2, "19": 2, "1": 0.5, "2": 0.5, "3": 0.5, "5": 0.5, "18": 0.5, "25": 0.5 },\n    "16": { "1": 2, "2": 2, "3": 2, "5": 2, "9": 2, "18": 2, "26": 2, "11": 0.5, "14": 0.5, "15": 0.5, "24": 0.5 },\n    "17": { "4": 2, "6": 2, "10": 2, "19": 2, "20": 2, "25": 2, "26": 2, "9": 0.5, "21": 0.5, "22": 0.5, "23": 0.5, "24": 0.5, "13": 0 },\n    "18": { "1": 2, "4": 2, "14": 2, "15": 2, "26": 2, "6": 0.5, "9": 0.5, "21": 0.5, "24": 0.5 },\n    "19": { "12": 2, "13": 2, "14": 2, "17": 2, "20": 2, "6": 0.5, "9": 0.5, "10": 0.5, "16": 0.5, "21": 0.5, "22": 0.5, "24": 0.5, "23": 0 },\n    "20": { "1": 2, "2": 2, "3": 2, "4": 2, "5": 2, "7": 2, "12": 2, "21": 2, "24": 2, "6": 0.5, "10": 0.5, "11": 0.5, "13": 0.5, "14": 0.5, "17": 0.5, "19": 0.5, "22": 0.5, "26": 0.5 },\n    "21": { "11": 2, "13": 2, "17": 2, "19": 2, "10": 0.5, "20": 0.5, "25": 0.5 },\n    "22": { "4": 2, "9": 2, "14": 2, "17": 2, "19": 2, "20": 2, "23": 2, "5": 0.5, "6": 0.5, "11": 0.5, "24": 0.5, "26": 0 },\n    "23": { "1": 2, "2": 2, "3": 2, "5": 2, "9": 2, "18": 2, "19": 2, "22": 2, "6": 0.5, "11": 0.5, "15": 0.5 },\n    "24": { "12": 2, "13": 2, "16": 2, "17": 2, "19": 2, "22": 2, "9": 0.5, "10": 0.5, "20": 0.5, "26": 0.5 },\n    "25": { "1": 2, "7": 2, "11": 2, "22": 2, "2": 0.5, "3": 0.5, "9": 0.5, "12": 0.5 },\n    "26": { "10": 2, "11": 2, "12": 2, "14": 2, "20": 2, "24": 2, "4": 0.5, "13": 0.5, "16": 0.5, "17": 0.5 }\n  }\n}\n', "config/data/json/gacha_rewards.json": '[\n  {\n    "itemID": 490001,\n    "weight": 1,\n    "name": "\u4E0A\u53E4\u708E\u517D\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 490002,\n    "weight": 1,\n    "name": "\u59CB\u7956\u7075\u517D\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 490003,\n    "weight": 1,\n    "name": "\u5B9D\u8D1D\u9CA4\u7CBE\u5143",\n    "isGold": false\n  },\n  {\n    "itemID": 300001,\n    "weight": 5,\n    "name": "\u666E\u901A\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300002,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300003,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300004,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u7CBE\u7075\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300011,\n    "weight": 5,\n    "name": "\u521D\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300012,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300013,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300014,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300015,\n    "weight": 5,\n    "name": "\u7279\u7EA7\u4F53\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300016,\n    "weight": 5,\n    "name": "\u521D\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300017,\n    "weight": 5,\n    "name": "\u4E2D\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300018,\n    "weight": 5,\n    "name": "\u9AD8\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300019,\n    "weight": 5,\n    "name": "\u8D85\u7EA7\u6D3B\u529B\u836F\u5242",\n    "isGold": false\n  },\n  {\n    "itemID": 300152,\n    "weight": 5,\n    "name": "\u5F62\u6001\u56FA\u5B9A\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300153,\n    "weight": 5,\n    "name": "\u5F62\u6001\u8FD8\u539F\u80F6\u56CA",\n    "isGold": false\n  },\n  {\n    "itemID": 300651,\n    "weight": 5,\n    "name": "\u5168\u80FD\u5B66\u4E60\u529B\u6CE8\u5165\u5242",\n    "isGold": false\n  }\n]', "config/data/json/map-ogres.json": `{
  "description": "地图怪物配置（按原版 OgreXMLInfo 刷新点 + MapIntroXMLInfo 星球分布重建）",
  "globalSettings": {
   "defaultShinyRate": 0.05,

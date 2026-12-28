@@ -381,7 +381,7 @@ window.addEventListener("error", function (ev) {
   } catch (e4) {}
 }, true);
 </script>
-<script src="/mobile/local-server-shim.js?v=69"></script>
+<script src="/mobile/local-server-shim.js?v=70"></script>
 <script>
 (function () {
   /* Ruffle 双版本：默认 0.8.0；若在设备上 panic，崩溃页会写 seer_ruffle_alt=1，
@@ -433,7 +433,7 @@ window.addEventListener("error", function (ev) {
   // （画面完全静止、音乐消失）；Canvas 后端与 GPU 驱动无关，稳定优先。
   // 桌面开发环境仍默认 wgpu；HUD「渲染」按钮可随时切回清晰档。
   try {
-    if (!localStorage.getItem(RENDERER_KEY) && (window.Capacitor || location.protocol === "https:")) {
+    if (!localStorage.getItem(RENDERER_KEY) && (window.Capacitor || location.protocol === "https:" || LOCAL || IS_APP)) {
       RENDERER = "canvas";
     }
   } catch (eCap) {}

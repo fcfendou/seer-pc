@@ -20,6 +20,27 @@
 
 ---
 
+## 🆕 更新日志（v1.1，客户端 20261228-1）
+
+本次根据玩家反馈集中修复以下问题（旧存档登录时自动迁移修复）：
+
+- **NoNo 找不到 / 基地里没有**：
+  - 新账号默认拥有 NoNo（`flag=1, state=1` 放在基地），进入基地即可看到；领取处也会提示已在基地。
+  - 修复登录协议把 `nonoState` 错写成 `nonoFlag` 导致 NoNo 状态错误的问题。
+  - 修复角色在基地/切图后 NoNo 不显示：切图时同步跟随状态；`NONO_OPEN` 领取后默认放回基地（不再错误置为跟随）。
+  - 已有旧存档若没有 NoNo 会自动补发；状态异常会自动修正；NoNo 面板可正常在「跟随 / 回家」间切换（回家后显示在基地）。
+- **三主宠只有 2 个技能 / 技能唤醒仪空格点不了**：
+  - 新账号发放的三主宠直接带 4 个技能；旧存档里三主宠及进化形态（巴鲁斯等）不足 4 个技能时登录自动补全为 4 个。
+  - 修复「技能唤醒仪」技能替换面板：左右两边技能都可点击，左侧空技能格现在可以点选作为目标；服务端支持把新技能填入空技能格（原先只允许替换已有技能）。
+- **背包立绘重叠**：
+  - 修复宠物背包详情 / 列表立绘异步加载竞态：快速切换宠物时旧贴图延迟回调会把新贴图盖住/叠在一起；现在会取消旧加载、清理旧立绘并丢弃过期回调。
+- **战斗偶尔闪退 / 卡住**：
+  - PC 单机默认改用 **Canvas 稳定渲染**（与手机端一致，战斗已去 GPU 化），避免 Ruffle `wgpu-webgl` 在部分显卡/驱动上挂死；HUD「渲染」按钮仍可手动切换。
+  - 服务端为战斗操作增加异常保护：使用技能 / 道具 / 换宠 / 捕捉 / 逃跑 / 战斗结算出现异常时自动安全收尾并退出战斗，不再把玩家锁在战斗界面。
+  - 保留并生效原有战斗看门狗（技能动画超时兜底、战斗总看门狗）、页面 20 秒无帧自动重载与音频上下文自动恢复。
+
+---
+
 ## 🎮 游戏截图
 
 | 飞船场景（登录后主界面） | 精灵战斗界面 |
@@ -62,20 +83,20 @@
 
 | 文件（GitHub 附件名） | 说明 | 大小 |
 | --- | --- | --- |
-| [`SeerClassic-PC.exe`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.0/SeerClassic-PC.exe) | **推荐**：单文件完整版（对应中文名 `赛洛奥号-PC单机版.exe`），首次启动自动解压，双击即玩 | 约 674 MiB（706,648,650 字节） |
-| [`SeerClassic-PC.zip`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.0/SeerClassic-PC.zip) | 免解压目录版压缩包（对应中文名 `赛洛奥号-PC单机版.zip`），解压后双击 `启动赛洛奥号.bat` | 约 674 MiB（706,600,010 字节） |
-| [`SHA256SUMS.txt`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.0/SHA256SUMS.txt) | 官方文件 SHA-256 校验值 | 1 KB |
+| [`SeerClassic-PC.exe`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.1/SeerClassic-PC.exe) | **推荐**：单文件完整版（对应中文名 `赛洛奥号-PC单机版.exe`），首次启动自动解压，双击即玩 | 约 674 MiB（706,654,768 字节） |
+| [`SeerClassic-PC.zip`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.1/SeerClassic-PC.zip) | 免解压目录版压缩包（对应中文名 `赛洛奥号-PC单机版.zip`），解压后双击 `启动赛洛奥号.bat` | 约 674 MiB（706,606,128 字节） |
+| [`SHA256SUMS.txt`](https://github.com/fcfendou/seer-pc/releases/download/pc-v1.1/SHA256SUMS.txt) | 官方文件 SHA-256 校验值 | 1 KB |
 
 > 说明：GitHub Releases 附件名不支持中文，会自动去掉中文，所以附件名为 `SeerClassic-PC.exe` / `SeerClassic-PC.zip`；
 > 下载后可自行改回 `赛洛奥号-PC单机版.exe` / `.zip`，不影响运行和校验值。
 
-当前版本：`20261227-1`
+当前版本：`20261228-1`
 
 ### SHA-256 校验值
 
 ```text
-287e441a0225740b9b789d985dbccdd0ac209ae038e7d76136c6ccafe2a1f952  *SeerClassic-PC.exe
-9948b3bda268ba2990bea020a83ebb9902486a5a212184ded9af6513fb75dd8e  *SeerClassic-PC.zip
+ce4b35bee76f2db4d953e297917b8f9654e31f309623d51e795d350c49ac4141  *SeerClassic-PC.exe
+99b911f259cc3b175180a52b8c4e9756ecfe6135f88de85a2ec906823899ba31  *SeerClassic-PC.zip
 ```
 
 Windows 校验方法（任选其一）：
@@ -136,6 +157,10 @@ certutil -hashfile SeerClassic-PC.exe SHA256
 | 页面打开后一直黑屏/加载慢 | 首次加载 Ruffle 与客户端资源需要数秒；若持续失败可等待自动切换 Ruffle 版本，或刷新页面。 |
 | 启动窗口关掉后游戏还能玩吗 | 关掉启动窗口/按回车会停止本地服务，游戏页面将失效；请保持启动窗口打开，重新玩再双击 bat。 |
 | 存档在哪里 / 想重置存档 | 单文件版在 `%LOCALAPPDATA%\SeerClassicPC\profile`；目录版在 `pc\profile`。关闭游戏后删除该目录即可重置。 |
+| 找不到 NoNo / 基地里没有 | 新账号默认在基地有 NoNo；旧存档登录会自动补发或修正状态。进入基地即可看到，NoNo 面板可切换跟随/回家。 |
+| 三主宠技能格空 / 点不了 | 新版三主宠（含进化形态）默认补全 4 个技能；技能唤醒仪左侧空技能格现在可点击选择并学习。 |
+| 背包立绘重叠 | 已修复快速切换宠物时旧立绘延迟叠加的问题；请使用 Release 最新修复版。 |
+| 战斗闪退/卡住 | 默认 Canvas 稳定渲染并加固战斗异常收尾；如仍遇到卡死，等待页面 20 秒自动重载或重启游戏即可恢复。 |
 | 杀毒软件误报 | 单文件 exe 含自解压逻辑（C# 自解压启动器），如被误报请添加信任并从官方 Releases 核对 SHA-256。 |
 
 ---
